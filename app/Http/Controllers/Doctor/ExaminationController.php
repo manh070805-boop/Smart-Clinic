@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Doctor;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Services\DoctorExaminationService;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,20 +35,16 @@ class ExaminationController extends Controller
         $search = $validated['search'] ?? '';
         $selectedStatus = $validated['status'] ?? 'all';
 
-        try {
-            $doctor = $this->examinationService->resolveDoctorProfile($request->user());
-            $appointments = $this->examinationService->getQueueAppointments($request->user(), [
-                'date' => $selectedDate,
-                'search' => $search,
-                'status' => $selectedStatus,
-            ]);
-            $summary = $this->examinationService->getDailySummary(
-                $request->user(),
-                $selectedDate !== '' ? $selectedDate : Carbon::today()->toDateString()
-            );
-        } catch (AuthorizationException $e) {
-            abort(403, $e->getMessage());
-        }
+        $doctor = $this->examinationService->resolveDoctorProfile($request->user());
+        $appointments = $this->examinationService->getQueueAppointments($request->user(), [
+            'date' => $selectedDate,
+            'search' => $search,
+            'status' => $selectedStatus,
+        ]);
+        $summary = $this->examinationService->getDailySummary(
+            $request->user(),
+            $selectedDate !== '' ? $selectedDate : Carbon::today()->toDateString()
+        );
 
         return view('doctor.queue', [
             'doctor' => $doctor,
@@ -66,11 +61,7 @@ class ExaminationController extends Controller
      */
     public function startExam(Request $request, Appointment $appointment): RedirectResponse|JsonResponse
     {
-        try {
-            $updated = $this->examinationService->startExam($request->user(), $appointment);
-        } catch (AuthorizationException $e) {
-            abort(403, $e->getMessage());
-        }
+        $updated = $this->examinationService->startExam($request->user(), $appointment);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -93,11 +84,7 @@ class ExaminationController extends Controller
      */
     public function completeExam(Request $request, Appointment $appointment): RedirectResponse|JsonResponse
     {
-        try {
-            $updated = $this->examinationService->completeExam($request->user(), $appointment);
-        } catch (AuthorizationException $e) {
-            abort(403, $e->getMessage());
-        }
+        $updated = $this->examinationService->completeExam($request->user(), $appointment);
 
         if ($request->expectsJson()) {
             return response()->json([

@@ -18,10 +18,17 @@ class EnsureProfileCompleted
         $user = $request->user();
 
         if ($user && ! $user->hasCompleteBookingProfile()) {
-            return redirect()->route('profile.edit')->with(
-                'warning',
-                'Theo quy định đặt lịch (SC03), bạn cần cập nhật đầy đủ Số Căn cước công dân (CCCD), Số điện thoại và Ngày sinh trước khi thực hiện đặt lịch khám.'
-            );
+            $message = 'Theo quy định đặt lịch (SC03), bạn cần cập nhật đầy đủ Số Căn cước công dân (CCCD), Số điện thoại và Ngày sinh trước khi thực hiện đặt lịch khám.';
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                    'redirect' => route('profile.edit'),
+                ], 403);
+            }
+
+            return redirect()->route('profile.edit')->with('warning', $message);
         }
 
         return $next($request);

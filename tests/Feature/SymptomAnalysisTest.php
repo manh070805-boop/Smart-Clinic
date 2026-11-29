@@ -187,6 +187,9 @@ class SymptomAnalysisTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonPath('data.analysis_mode', 'ai_llm')
             ->assertJsonPath('data.recommended_specialty.specialty_name', 'Tai Mũi Họng');
+
+        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'fake-gemini-key')
+            && ! str_contains($request->url(), 'key='));
     }
 
     /**
@@ -216,5 +219,12 @@ class SymptomAnalysisTest extends TestCase
         ]);
 
         $response->assertRedirect(route('profile.edit'));
+
+        $jsonResponse = $this->actingAs($patientWithoutCccd)->postJson(route('patient.symptoms.analyze'), [
+            'symptoms_text' => 'Tôi bị đau họng và sốt cao',
+        ]);
+
+        $jsonResponse->assertStatus(403)
+            ->assertJsonPath('success', false);
     }
 }

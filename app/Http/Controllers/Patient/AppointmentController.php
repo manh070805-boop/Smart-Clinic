@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Patient;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Services\AppointmentManagementService;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,15 +37,11 @@ class AppointmentController extends Controller
             'work_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
-        try {
-            $slots = $this->managementService->getAvailableRescheduleSlots(
-                $request->user(),
-                $appointment,
-                $validated['work_date'] ?? null
-            );
-        } catch (AuthorizationException $e) {
-            abort(403, $e->getMessage());
-        }
+        $slots = $this->managementService->getAvailableRescheduleSlots(
+            $request->user(),
+            $appointment,
+            $validated['work_date'] ?? null
+        );
 
         return response()->json([
             'success' => true,
@@ -66,15 +61,11 @@ class AppointmentController extends Controller
             'cancel_reason.min' => 'Lý do hủy phải có ít nhất 3 ký tự.',
         ]);
 
-        try {
-            $updated = $this->managementService->cancel(
-                $request->user(),
-                $appointment,
-                $validated['cancel_reason']
-            );
-        } catch (AuthorizationException $e) {
-            abort(403, $e->getMessage());
-        }
+        $updated = $this->managementService->cancel(
+            $request->user(),
+            $appointment,
+            $validated['cancel_reason']
+        );
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -101,15 +92,11 @@ class AppointmentController extends Controller
             'new_schedule_id.exists' => 'Khung giờ khám mới không tồn tại.',
         ]);
 
-        try {
-            $updated = $this->managementService->reschedule(
-                $request->user(),
-                $appointment,
-                (int) $validated['new_schedule_id']
-            );
-        } catch (AuthorizationException $e) {
-            abort(403, $e->getMessage());
-        }
+        $updated = $this->managementService->reschedule(
+            $request->user(),
+            $appointment,
+            (int) $validated['new_schedule_id']
+        );
 
         if ($request->expectsJson()) {
             return response()->json([

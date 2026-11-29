@@ -27,14 +27,17 @@ class AdminScheduleService
             ]);
         }
 
-        $exists = Schedule::where('doctor_id', $data['doctor_id'])
+        // Chặn tạo khung giờ trùng hoặc chồng lấn với ca đang hoạt động của cùng bác sĩ trong ngày
+        $hasOverlap = Schedule::where('doctor_id', $data['doctor_id'])
             ->whereDate('work_date', $data['work_date'])
-            ->where('start_time', $startTime)
+            ->where('status', '!=', Schedule::STATUS_CANCELLED)
+            ->where('start_time', '<', $endTime)
+            ->where('end_time', '>', $startTime)
             ->exists();
 
-        if ($exists) {
+        if ($hasOverlap) {
             throw ValidationException::withMessages([
-                'start_time' => 'Bác sĩ đã có khung giờ làm việc trùng ngày và giờ bắt đầu này.',
+                'start_time' => 'Bác sĩ đã có khung giờ làm việc trùng hoặc chồng lấn trong ngày này.',
             ]);
         }
 

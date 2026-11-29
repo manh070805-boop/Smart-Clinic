@@ -8,6 +8,7 @@ use App\Models\Doctor;
 use App\Models\Schedule;
 use App\Models\Specialty;
 use App\Models\Symptom;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -17,20 +18,23 @@ class DashboardController extends Controller
      */
     public function index(): View
     {
-        $allAppointments = Appointment::with('doctor.specialty')->get();
-        $total = $allAppointments->count();
+        $statusCounts = Appointment::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
-        $pending = $allAppointments->where('status', Appointment::STATUS_PENDING)->count();
-        $checkedIn = $allAppointments->where('status', Appointment::STATUS_CHECKED_IN)->count();
-        $inProgress = $allAppointments->where('status', Appointment::STATUS_IN_PROGRESS)->count();
-        $completed = $allAppointments->where('status', Appointment::STATUS_COMPLETED)->count();
-        $cancelled = $allAppointments->where('status', Appointment::STATUS_CANCELLED)->count();
-        $noShow = $allAppointments
-            ->where('status', Appointment::STATUS_CANCELLED)
-            ->filter(fn (Appointment $a) => str_contains((string) $a->cancel_reason, 'Vắng mặt'))
+        $pending = (int) ($statusCounts[Appointment::STATUS_PENDING] ?? 0);
+        $checkedIn = (int) ($statusCounts[Appointment::STATUS_CHECKED_IN] ?? 0);
+        $inProgress = (int) ($statusCounts[Appointment::STATUS_IN_PROGRESS] ?? 0);
+        $completed = (int) ($statusCounts[Appointment::STATUS_COMPLETED] ?? 0);
+        $cancelled = (int) ($statusCounts[Appointment::STATUS_CANCELLED] ?? 0);
+        $total = (int) $statusCounts->sum();
+
+        $noShow = Appointment::where('status', Appointment::STATUS_CANCELLED)
+            ->where('cancel_reason', 'like', '%Vắng mặt%')
             ->count();
-        $affectedByLeave = $allAppointments
-            ->where('is_affected_by_leave', true)
+
+        $affectedByLeave = Appointment::where('is_affected_by_leave', true)
             ->where('status', Appointment::STATUS_PENDING)
             ->count();
 
@@ -38,20 +42,20 @@ class DashboardController extends Controller
         $attendanceRate = $total > 0 ? round(($attendedCount / $total) * 100, 1) : 0.0;
         $cancellationRate = $total > 0 ? round(($cancelled / $total) * 100, 1) : 0.0;
 
-        $specialtyStats = Specialty::withCount(['doctors', 'symptoms'])
-            ->get()
-            ->map(function (Specialty $specialty) use ($allAppointments) {
-                $count = $allAppointments->filter(
-                    fn (Appointment $a) => (int) $a->doctor?->specialty_id === (int) $specialty->specialty_id
-                )->count();
+        $appointmentsBySpecialty = DB::table('appointments')
+            ->join('doctors', 'appointments.doctor_id', '=', 'doctors.doctor_id')
+            ->selectRaw('doctors.specialty_id, COUNT(*) as total')
+            ->groupBy('doctors.specialty_id')
+            ->pluck('total', 'specialty_id');
 
-                return [
-                    'specialty_name' => $specialty->specialty_name,
-                    'doctors_count' => $specialty->doctors_count,
-                    'symptoms_count' => $specialty->symptoms_count,
-                    'appointments_count' => $count,
-                ];
-            });
+        $specialties = Specialty::withCount(['doctors', 'symptoms'])->get();
+
+        $specialtyStats = $specialties->map(fn (Specialty $specialty) => [
+            'specialty_name' => $specialty->specialty_name,
+            'doctors_count' => $specialty->doctors_count,
+            'symptoms_count' => $specialty->symptoms_count,
+            'appointments_count' => (int) ($appointmentsBySpecialty[$specialty->specialty_id] ?? 0),
+        ]);
 
         return view('dashboards.admin', [
             'stats' => [
@@ -65,7 +69,7 @@ class DashboardController extends Controller
                 'affected_by_leave' => $affectedByLeave,
                 'attendance_rate' => $attendanceRate,
                 'cancellation_rate' => $cancellationRate,
-                'specialties_count' => Specialty::count(),
+                'specialties_count' => $specialties->count(),
                 'doctors_count' => Doctor::count(),
                 'symptoms_count' => Symptom::count(),
                 'day_off_schedules_count' => Schedule::where('is_day_off', true)->count(),

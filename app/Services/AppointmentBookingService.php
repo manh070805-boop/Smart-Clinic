@@ -20,14 +20,8 @@ class AppointmentBookingService
      */
     public function getSchedulesForDoctorAndDate(int $doctorId, string $workDate): Collection
     {
-        $schedules = Schedule::with([
-            'appointments' => function ($query) {
-                $query->whereIn('status', [
-                    Appointment::STATUS_PENDING,
-                    Appointment::STATUS_CHECKED_IN,
-                    Appointment::STATUS_IN_PROGRESS,
-                ]);
-            }
+        $schedules = Schedule::withCount([
+            'appointments as active_appointments_count' => fn ($query) => $query->active(),
         ])
             ->where('doctor_id', $doctorId)
             ->whereDate('work_date', $workDate)
@@ -35,7 +29,7 @@ class AppointmentBookingService
             ->get();
 
         return $schedules->map(function (Schedule $schedule) {
-            $activeCount = $schedule->appointments->count();
+            $activeCount = (int) $schedule->active_appointments_count;
             $remaining = max(0, $schedule->max_patients - $activeCount);
             $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d') . ' ' . $schedule->start_time);
             $isPast = !$startDateTime->isFuture();
@@ -100,11 +94,7 @@ class AppointmentBookingService
             // Nếu chính bệnh nhân này đã đặt thành công đúng khung giờ này rồi -> trả về phiếu hẹn hiện có
             $existingSameSlot = Appointment::where('patient_id', $patient->id)
                 ->where('schedule_id', $schedule->schedule_id)
-                ->whereIn('status', [
-                    Appointment::STATUS_PENDING,
-                    Appointment::STATUS_CHECKED_IN,
-                    Appointment::STATUS_IN_PROGRESS,
-                ])
+                ->active()
                 ->first();
 
             if ($existingSameSlot) {
@@ -131,11 +121,7 @@ class AppointmentBookingService
 
             // Kiểm tra sức chứa khung giờ sau khi đã khóa bản ghi (LH05)
             $activeCount = Appointment::where('schedule_id', $schedule->schedule_id)
-                ->whereIn('status', [
-                    Appointment::STATUS_PENDING,
-                    Appointment::STATUS_CHECKED_IN,
-                    Appointment::STATUS_IN_PROGRESS,
-                ])
+                ->active()
                 ->lockForUpdate()
                 ->count();
 
@@ -149,11 +135,7 @@ class AppointmentBookingService
             $hasOverlappingAppointment = Appointment::where('patient_id', $patient->id)
                 ->whereDate('appointment_date', $schedule->work_date->format('Y-m-d'))
                 ->where('start_time', $schedule->start_time)
-                ->whereIn('status', [
-                    Appointment::STATUS_PENDING,
-                    Appointment::STATUS_CHECKED_IN,
-                    Appointment::STATUS_IN_PROGRESS,
-                ])
+                ->active()
                 ->exists();
 
             if ($hasOverlappingAppointment) {

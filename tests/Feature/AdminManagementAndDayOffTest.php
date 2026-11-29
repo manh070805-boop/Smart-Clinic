@@ -194,4 +194,33 @@ class AdminManagementAndDayOffTest extends TestCase
             'specialty_name' => 'Unauthorized',
         ])->assertStatus(403);
     }
+
+    public function test_admin_cannot_create_overlapping_schedule_for_same_doctor(): void
+    {
+        $admin = User::where('email', 'admin@smartclinic.vn')->firstOrFail();
+        $doctor = Doctor::firstOrFail();
+        $workDate = Carbon::tomorrow()->addDays(2)->toDateString();
+
+        Schedule::create([
+            'doctor_id' => $doctor->doctor_id,
+            'clinic_id' => $doctor->clinic_id,
+            'work_date' => $workDate,
+            'start_time' => '08:00:00',
+            'end_time' => '09:00:00',
+            'max_patients' => 1,
+            'status' => Schedule::STATUS_AVAILABLE,
+            'is_day_off' => false,
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.schedules.store'), [
+            'doctor_id' => $doctor->doctor_id,
+            'clinic_id' => $doctor->clinic_id,
+            'work_date' => $workDate,
+            'start_time' => '08:30',
+            'end_time' => '09:30',
+            'max_patients' => 1,
+        ]);
+
+        $response->assertSessionHasErrors(['start_time']);
+    }
 }

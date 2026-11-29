@@ -54,14 +54,7 @@ class DoctorExaminationService
         }
 
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('appointment_code', 'like', "%{$search}%")
-                    ->orWhereHas('patient', function ($patientQuery) use ($search) {
-                        $patientQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('cccd', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
-                    });
-            });
+            $query->search($search);
         }
 
         return $query
@@ -90,17 +83,19 @@ class DoctorExaminationService
     {
         $doctor = $this->resolveDoctorProfile($doctorUser);
 
-        $appointments = Appointment::where('doctor_id', $doctor->doctor_id)
+        $counts = Appointment::where('doctor_id', $doctor->doctor_id)
             ->whereDate('appointment_date', $date)
-            ->get(['status']);
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
         return [
-            'total' => $appointments->count(),
-            'pending' => $appointments->where('status', Appointment::STATUS_PENDING)->count(),
-            'checked_in' => $appointments->where('status', Appointment::STATUS_CHECKED_IN)->count(),
-            'in_progress' => $appointments->where('status', Appointment::STATUS_IN_PROGRESS)->count(),
-            'completed' => $appointments->where('status', Appointment::STATUS_COMPLETED)->count(),
-            'cancelled' => $appointments->where('status', Appointment::STATUS_CANCELLED)->count(),
+            'total' => (int) $counts->sum(),
+            'pending' => (int) ($counts[Appointment::STATUS_PENDING] ?? 0),
+            'checked_in' => (int) ($counts[Appointment::STATUS_CHECKED_IN] ?? 0),
+            'in_progress' => (int) ($counts[Appointment::STATUS_IN_PROGRESS] ?? 0),
+            'completed' => (int) ($counts[Appointment::STATUS_COMPLETED] ?? 0),
+            'cancelled' => (int) ($counts[Appointment::STATUS_CANCELLED] ?? 0),
         ];
     }
 
