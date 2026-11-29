@@ -115,7 +115,7 @@ class AppointmentManagementService
                 'cancel_reason' => trim($cancelReason),
             ]);
 
-            $this->releaseScheduleSlot($lockedAppointment->schedule_id);
+            Schedule::releaseSlotIfAvailable($lockedAppointment->schedule_id);
 
             return $lockedAppointment->fresh(['doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });
@@ -154,10 +154,24 @@ class AppointmentManagementService
                 ]);
             }
 
-            $newSchedule = Schedule::with('doctor')
-                ->where('schedule_id', $newScheduleId)
+            $oldScheduleId = $lockedAppointment->schedule_id;
+
+            // Khóa cả khung giờ cũ & mới theo thứ tự ID tăng dần để chống deadlock khi 2 bệnh nhân đổi chéo ca
+            $lockIds = array_values(array_unique(array_filter([$oldScheduleId, $newScheduleId])));
+            sort($lockIds);
+            $lockedSchedules = Schedule::with('doctor')
+                ->whereIn('schedule_id', $lockIds)
+                ->orderBy('schedule_id')
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->get()
+                ->keyBy('schedule_id');
+
+            $newSchedule = $lockedSchedules->get($newScheduleId);
+            if (! $newSchedule) {
+                throw ValidationException::withMessages([
+                    'new_schedule_id' => 'Khung giờ khám mới không tồn tại.',
+                ]);
+            }
 
             // Kiểm tra cùng chuyên khoa
             if ((int) $newSchedule->doctor?->specialty_id !== (int) $lockedAppointment->doctor?->specialty_id) {
@@ -183,11 +197,7 @@ class AppointmentManagementService
 
             // Kiểm tra sức chứa khung giờ mới (LH13)
             $activeNewCount = Appointment::where('schedule_id', $newSchedule->schedule_id)
-                ->whereIn('status', [
-                    Appointment::STATUS_PENDING,
-                    Appointment::STATUS_CHECKED_IN,
-                    Appointment::STATUS_IN_PROGRESS,
-                ])
+                ->active()
                 ->lockForUpdate()
                 ->count();
 
@@ -202,11 +212,7 @@ class AppointmentManagementService
                 ->where('appointment_id', '!=', $lockedAppointment->appointment_id)
                 ->whereDate('appointment_date', $newSchedule->work_date->format('Y-m-d'))
                 ->where('start_time', $newSchedule->start_time)
-                ->whereIn('status', [
-                    Appointment::STATUS_PENDING,
-                    Appointment::STATUS_CHECKED_IN,
-                    Appointment::STATUS_IN_PROGRESS,
-                ])
+                ->active()
                 ->exists();
 
             if ($hasOverlap) {
@@ -214,8 +220,6 @@ class AppointmentManagementService
                     'new_schedule_id' => 'Bạn đã có lịch hẹn khác vào khung giờ mới này (LH15).',
                 ]);
             }
-
-            $oldScheduleId = $lockedAppointment->schedule_id;
 
             // Cập nhật lịch hẹn sang khung giờ mới
             $lockedAppointment->update([
@@ -233,39 +237,9 @@ class AppointmentManagementService
             }
 
             // Giải phóng chỗ khung giờ cũ sau khi đã giữ chắc khung giờ mới
-            $this->releaseScheduleSlot($oldScheduleId);
+            Schedule::releaseSlotIfAvailable($oldScheduleId);
 
             return $lockedAppointment->fresh(['doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });
-    }
-
-    /**
-     * Giải phóng lại slot về trạng thái available nếu không phải ngày nghỉ/ca hủy.
-     */
-    private function releaseScheduleSlot(?int $scheduleId): void
-    {
-        if (! $scheduleId) {
-            return;
-        }
-
-        $schedule = Schedule::where('schedule_id', $scheduleId)
-            ->lockForUpdate()
-            ->first();
-
-        if (! $schedule || $schedule->is_day_off || $schedule->status === Schedule::STATUS_CANCELLED) {
-            return;
-        }
-
-        $activeCount = Appointment::where('schedule_id', $schedule->schedule_id)
-            ->whereIn('status', [
-                Appointment::STATUS_PENDING,
-                Appointment::STATUS_CHECKED_IN,
-                Appointment::STATUS_IN_PROGRESS,
-            ])
-            ->count();
-
-        if ($activeCount < $schedule->max_patients && $schedule->status === Schedule::STATUS_FULL) {
-            $schedule->update(['status' => Schedule::STATUS_AVAILABLE]);
-        }
     }
 }

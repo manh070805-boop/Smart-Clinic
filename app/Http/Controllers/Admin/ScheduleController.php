@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Appointment;
 use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\Schedule;
@@ -41,13 +40,7 @@ class ScheduleController extends Controller
             'doctor.user',
             'doctor.specialty',
             'clinic',
-            'appointments' => function ($q) {
-                $q->whereIn('status', [
-                    Appointment::STATUS_PENDING,
-                    Appointment::STATUS_CHECKED_IN,
-                    Appointment::STATUS_IN_PROGRESS,
-                ]);
-            },
+            'appointments' => fn ($q) => $q->active(),
         ]);
 
         if ($selectedDate !== '') {

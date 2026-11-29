@@ -97,7 +97,9 @@ Route::middleware(['auth', 'role:patient'])->prefix('patient')->name('patient.')
         Route::get('/appointments/{appointment}/receipt', [BookingController::class, 'receipt'])->name('booking.receipt');
 
         // API Phân tích triệu chứng tự nhiên & Gợi ý chuyên khoa (T3.1)
-        Route::post('/symptoms/analyze', SymptomAnalysisController::class)->name('symptoms.analyze');
+        Route::post('/symptoms/analyze', SymptomAnalysisController::class)
+            ->middleware('throttle:15,1')
+            ->name('symptoms.analyze');
     });
 });
 

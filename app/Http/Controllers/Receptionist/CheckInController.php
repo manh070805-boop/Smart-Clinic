@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Services\ReceptionistCheckInService;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,11 +70,7 @@ class CheckInController extends Controller
      */
     public function checkIn(Request $request, Appointment $appointment): RedirectResponse|JsonResponse
     {
-        try {
-            $updated = $this->checkInService->checkIn($request->user(), $appointment);
-        } catch (AuthorizationException $e) {
-            abort(403, $e->getMessage());
-        }
+        $updated = $this->checkInService->checkIn($request->user(), $appointment);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -98,11 +93,7 @@ class CheckInController extends Controller
      */
     public function markNoShow(Request $request, Appointment $appointment): RedirectResponse|JsonResponse
     {
-        try {
-            $updated = $this->checkInService->markNoShow($request->user(), $appointment);
-        } catch (AuthorizationException $e) {
-            abort(403, $e->getMessage());
-        }
+        $updated = $this->checkInService->markNoShow($request->user(), $appointment);
 
         if ($request->expectsJson()) {
             return response()->json([

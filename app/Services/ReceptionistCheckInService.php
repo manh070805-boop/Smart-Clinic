@@ -40,14 +40,7 @@ class ReceptionistCheckInService
         }
 
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('appointment_code', 'like', "%{$search}%")
-                    ->orWhereHas('patient', function ($patientQuery) use ($search) {
-                        $patientQuery->where('cccd', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%")
-                            ->orWhere('name', 'like', "%{$search}%");
-                    });
-            });
+            $query->search($search);
         }
 
         return $query
@@ -70,14 +63,7 @@ class ReceptionistCheckInService
             ->where('is_affected_by_leave', true);
 
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('appointment_code', 'like', "%{$search}%")
-                    ->orWhereHas('patient', function ($patientQuery) use ($search) {
-                        $patientQuery->where('cccd', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%")
-                            ->orWhere('name', 'like', "%{$search}%");
-                    });
-            });
+            $query->search($search);
         }
 
         return $query
@@ -94,19 +80,22 @@ class ReceptionistCheckInService
      */
     public function getDailySummary(string $date): array
     {
-        $dailyAppointments = Appointment::whereDate('appointment_date', $date)->get(['status']);
+        $counts = Appointment::whereDate('appointment_date', $date)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
         $affectedCount = Appointment::where('is_affected_by_leave', true)
             ->where('status', Appointment::STATUS_PENDING)
             ->count();
 
         return [
-            'total' => $dailyAppointments->count(),
-            'pending' => $dailyAppointments->where('status', Appointment::STATUS_PENDING)->count(),
-            'checked_in' => $dailyAppointments->where('status', Appointment::STATUS_CHECKED_IN)->count(),
-            'in_progress' => $dailyAppointments->where('status', Appointment::STATUS_IN_PROGRESS)->count(),
-            'completed' => $dailyAppointments->where('status', Appointment::STATUS_COMPLETED)->count(),
-            'cancelled' => $dailyAppointments->where('status', Appointment::STATUS_CANCELLED)->count(),
+            'total' => (int) $counts->sum(),
+            'pending' => (int) ($counts[Appointment::STATUS_PENDING] ?? 0),
+            'checked_in' => (int) ($counts[Appointment::STATUS_CHECKED_IN] ?? 0),
+            'in_progress' => (int) ($counts[Appointment::STATUS_IN_PROGRESS] ?? 0),
+            'completed' => (int) ($counts[Appointment::STATUS_COMPLETED] ?? 0),
+            'cancelled' => (int) ($counts[Appointment::STATUS_CANCELLED] ?? 0),
             'affected_by_leave' => $affectedCount,
         ];
     }
@@ -197,39 +186,9 @@ class ReceptionistCheckInService
                 'cancel_reason' => 'Vắng mặt (No-show)',
             ]);
 
-            $this->releaseScheduleSlot($lockedAppointment->schedule_id);
+            Schedule::releaseSlotIfAvailable($lockedAppointment->schedule_id);
 
             return $lockedAppointment->fresh(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });
-    }
-
-    /**
-     * Giải phóng khung giờ khám về available khi lịch hẹn bị hủy do vắng mặt (SC04 mục 4).
-     */
-    private function releaseScheduleSlot(?int $scheduleId): void
-    {
-        if (!$scheduleId) {
-            return;
-        }
-
-        $schedule = Schedule::where('schedule_id', $scheduleId)
-            ->lockForUpdate()
-            ->first();
-
-        if (!$schedule || $schedule->is_day_off || $schedule->status === Schedule::STATUS_CANCELLED) {
-            return;
-        }
-
-        $activeCount = Appointment::where('schedule_id', $schedule->schedule_id)
-            ->whereIn('status', [
-                Appointment::STATUS_PENDING,
-                Appointment::STATUS_CHECKED_IN,
-                Appointment::STATUS_IN_PROGRESS,
-            ])
-            ->count();
-
-        if ($activeCount < $schedule->max_patients && $schedule->status === Schedule::STATUS_FULL) {
-            $schedule->update(['status' => Schedule::STATUS_AVAILABLE]);
-        }
     }
 }

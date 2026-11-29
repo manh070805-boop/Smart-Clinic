@@ -80,11 +80,34 @@ class Schedule extends Model
     public function getActiveAppointmentsCount(): int
     {
         return $this->appointments()
-            ->whereIn('status', [
-                Appointment::STATUS_PENDING,
-                Appointment::STATUS_CHECKED_IN,
-                Appointment::STATUS_IN_PROGRESS,
-            ])
+            ->active()
             ->count();
+    }
+
+    /**
+     * Giải phóng khung giờ về trạng thái available nếu không phải ngày nghỉ/ca hủy và còn chỗ trống.
+     * Gọi bên trong DB::transaction().
+     */
+    public static function releaseSlotIfAvailable(?int $scheduleId): void
+    {
+        if (! $scheduleId) {
+            return;
+        }
+
+        $schedule = self::where('schedule_id', $scheduleId)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $schedule || $schedule->is_day_off || $schedule->status === self::STATUS_CANCELLED) {
+            return;
+        }
+
+        $activeCount = Appointment::where('schedule_id', $schedule->schedule_id)
+            ->active()
+            ->count();
+
+        if ($activeCount < $schedule->max_patients && $schedule->status === self::STATUS_FULL) {
+            $schedule->update(['status' => self::STATUS_AVAILABLE]);
+        }
     }
 }

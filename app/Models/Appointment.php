@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,13 @@ class Appointment extends Model
     public const STATUS_COMPLETED = 'completed';
 
     public const STATUS_CANCELLED = 'cancelled';
+
+    /** @var array<int, string> */
+    public const ACTIVE_STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_CHECKED_IN,
+        self::STATUS_IN_PROGRESS,
+    ];
 
     protected $fillable = [
         'appointment_code',
@@ -49,6 +57,28 @@ class Appointment extends Model
             'rescheduled_at' => 'datetime',
             'queue_number' => 'integer',
         ];
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereIn('status', self::ACTIVE_STATUSES);
+    }
+
+    public function scopeSearch(Builder $query, string $search): Builder
+    {
+        $term = trim($search);
+        if ($term === '') {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($term) {
+            $q->where('appointment_code', 'like', "%{$term}%")
+                ->orWhereHas('patient', function (Builder $patientQuery) use ($term) {
+                    $patientQuery->where('name', 'like', "%{$term}%")
+                        ->orWhere('cccd', 'like', "%{$term}%")
+                        ->orWhere('phone', 'like', "%{$term}%");
+                });
+        });
     }
 
     public function patient(): BelongsTo
