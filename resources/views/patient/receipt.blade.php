@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-3">
             <h2 class="font-bold text-2xl text-gray-800 leading-tight flex items-center gap-2">
                 <span class="inline-block p-2 bg-emerald-100 text-emerald-700 rounded-lg">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -11,11 +11,46 @@
                 Phiếu Hẹn Khám Bệnh Điện Tử
             </h2>
             <a href="{{ route('patient.dashboard') }}"
-                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition">
+                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition whitespace-nowrap">
                 &larr; Về Trang Chủ
             </a>
         </div>
     </x-slot>
+
+    @php
+        $statusMeta = match ($appointment->status) {
+            \App\Models\Appointment::STATUS_PENDING => [
+                'label' => 'Chờ tiếp nhận',
+                'header' => 'from-emerald-600 to-teal-600',
+                'badge' => 'bg-amber-50 text-amber-800 border-amber-200',
+            ],
+            \App\Models\Appointment::STATUS_CHECKED_IN => [
+                'label' => 'Đã tiếp nhận (Check-in)',
+                'header' => 'from-indigo-600 to-blue-600',
+                'badge' => 'bg-indigo-50 text-indigo-800 border-indigo-200',
+            ],
+            \App\Models\Appointment::STATUS_IN_PROGRESS => [
+                'label' => 'Đang khám bệnh',
+                'header' => 'from-blue-600 to-sky-600',
+                'badge' => 'bg-blue-50 text-blue-800 border-blue-200',
+            ],
+            \App\Models\Appointment::STATUS_COMPLETED => [
+                'label' => 'Đã hoàn thành',
+                'header' => 'from-emerald-600 to-green-600',
+                'badge' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
+            ],
+            \App\Models\Appointment::STATUS_CANCELLED => [
+                'label' => 'Đã hủy',
+                'header' => 'from-rose-600 to-red-600',
+                'badge' => 'bg-rose-50 text-rose-800 border-rose-200',
+            ],
+            default => [
+                'label' => $appointment->status,
+                'header' => 'from-gray-600 to-slate-600',
+                'badge' => 'bg-gray-50 text-gray-800 border-gray-200',
+            ],
+        };
+    @endphp
 
     <div class="py-8">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8 space-y-6">
@@ -31,21 +66,40 @@
                 </div>
             @endif
 
+            @if ($appointment->is_affected_by_leave && $appointment->status === \App\Models\Appointment::STATUS_PENDING)
+                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-900 rounded-xl text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <strong>⚠ Bác sĩ nghỉ đột xuất (LH16):</strong>
+                        Ca khám này đã đóng. Bạn được phép đổi sang khung giờ khác hoặc hủy ngay lập tức (miễn mốc 2 giờ).
+                    </div>
+                    <a href="{{ route('patient.appointments.index') }}"
+                        class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg transition whitespace-nowrap">
+                        Đổi / Hủy lịch &rarr;
+                    </a>
+                </div>
+            @endif
+
             <!-- Phiếu hẹn điện tử -->
-            <div class="bg-white overflow-hidden shadow-md sm:rounded-2xl border border-emerald-100">
+            <div class="bg-white overflow-hidden shadow-md sm:rounded-2xl border border-gray-200/80">
                 <!-- Header phiếu -->
                 <div
-                    class="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    class="bg-gradient-to-r {{ $statusMeta['header'] }} px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <p class="text-xs uppercase tracking-wider text-emerald-100 font-semibold">Smart Clinic — Phiếu
-                            Xác Nhận Đặt Lịch</p>
+                        <p class="text-xs uppercase tracking-wider text-white/80 font-semibold">Smart Clinic — Phiếu Xác Nhận Lịch Khám</p>
                         <h3 class="text-2xl font-extrabold font-mono tracking-wide mt-1">
-                            {{ $appointment->appointment_code }}</h3>
+                            {{ $appointment->appointment_code }}
+                        </h3>
                     </div>
-                    <span
-                        class="px-3.5 py-1.5 bg-white text-emerald-800 text-xs font-bold rounded-full uppercase tracking-wide self-start sm:self-center shadow-sm">
-                        Trạng thái: Chờ tiếp nhận ({{ $appointment->status }})
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        @if ($appointment->queue_number)
+                            <span class="inline-flex items-center px-3 py-1.5 bg-white/20 text-white border border-white/30 text-xs font-extrabold rounded-full font-mono whitespace-nowrap">
+                                STT #{{ $appointment->queue_number }}
+                            </span>
+                        @endif
+                        <span class="inline-flex items-center px-3.5 py-1.5 border {{ $statusMeta['badge'] }} text-xs font-bold rounded-full shadow-sm whitespace-nowrap">
+                            {{ $statusMeta['label'] }}
+                        </span>
+                    </div>
                 </div>
 
                 <div class="p-6 space-y-6">
@@ -59,8 +113,7 @@
                             </p>
                             <p class="text-sm text-gray-700">
                                 <span class="text-gray-500">Chuyên khoa:</span>
-                                <strong
-                                    class="text-emerald-700">{{ $appointment->doctor?->specialty?->specialty_name }}</strong>
+                                <strong class="text-emerald-700">{{ $appointment->doctor?->specialty?->specialty_name }}</strong>
                             </p>
                             <p class="text-sm text-gray-700">
                                 <span class="text-gray-500">Bác sĩ phụ trách:</span>
@@ -71,9 +124,15 @@
                                 <span class="text-gray-500">Ngày & Giờ khám:</span>
                                 <strong class="text-indigo-700 font-mono">
                                     {{ $appointment->appointment_date?->format('d/m/Y') }} —
-                                    {{ substr($appointment->start_time, 0, 5) }}
+                                    {{ substr((string) $appointment->start_time, 0, 5) }}
                                 </strong>
                             </p>
+                            @if ($appointment->queue_number)
+                                <p class="text-sm text-gray-700">
+                                    <span class="text-gray-500">Số thứ tự hàng đợi:</span>
+                                    <strong class="font-mono text-indigo-700">#{{ $appointment->queue_number }}</strong>
+                                </p>
+                            @endif
                         </div>
 
                         <div class="space-y-2">
@@ -92,32 +151,51 @@
                             </p>
                             <p class="text-sm text-gray-700">
                                 <span class="text-gray-500">Ngày sinh:</span>
-                                <strong
-                                    class="text-gray-900">{{ $appointment->patient?->dob?->format('d/m/Y') }}</strong>
+                                <strong class="text-gray-900">{{ $appointment->patient?->dob?->format('d/m/Y') }}</strong>
                             </p>
                         </div>
                     </div>
 
                     <!-- Triệu chứng đã khai báo -->
                     @if ($appointment->symptom_description)
-                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-2">
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-1.5">
                             <p class="text-xs font-bold uppercase tracking-wider text-gray-500">Triệu chứng đã khai báo</p>
                             <p class="text-sm text-gray-800">{{ $appointment->symptom_description }}</p>
                         </div>
                     @endif
 
-                    <!-- Hướng dẫn khi đến khám -->
-                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 space-y-1">
-                        <p class="font-bold">Lưu ý quan trọng (Theo quy định SC03 / SC04):</p>
-                        <ul class="list-disc list-inside space-y-0.5">
-                            <li>Vui lòng mang theo <strong>CCCD</strong> và đến quầy Lễ tân trước giờ hẹn 10–15 phút để
-                                làm thủ tục tiếp nhận (Check-in).</li>
-                            <li>Nếu đến muộn quá <strong>15 phút</strong> so với giờ hẹn, hệ thống có thể đánh dấu vắng
-                                mặt (No-show).</li>
-                            <li>Bạn có thể hủy hoặc đổi lịch trực tuyến miễn phí trước giờ khám tối thiểu <strong>2
-                                    giờ</strong>.</li>
-                        </ul>
-                    </div>
+                    <!-- Kết quả khám & Dặn dò (nếu Bác sĩ đã hoàn tất) -->
+                    @if ($appointment->examination_note)
+                        <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200 space-y-1.5">
+                            <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Kết quả khám & Dặn dò của Bác sĩ</p>
+                            <p class="text-sm text-emerald-950 whitespace-pre-line">{{ $appointment->examination_note }}</p>
+                        </div>
+                    @endif
+
+                    <!-- Lý do hủy (nếu đã hủy) -->
+                    @if ($appointment->status === \App\Models\Appointment::STATUS_CANCELLED && $appointment->cancel_reason)
+                        <div class="bg-rose-50 p-4 rounded-xl border border-rose-200 space-y-1">
+                            <p class="text-xs font-bold uppercase tracking-wider text-rose-700">Lý do hủy lịch</p>
+                            <p class="text-sm text-rose-900">{{ $appointment->cancel_reason }}</p>
+                        </div>
+                    @endif
+
+                    <!-- Hướng dẫn khi đến khám (chỉ hiện khi chưa hoàn tất/hủy) -->
+                    @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING)
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 space-y-1">
+                            <p class="font-bold">Lưu ý quan trọng (Theo quy định SC03 / SC04):</p>
+                            <ul class="list-disc list-inside space-y-0.5">
+                                <li>Vui lòng mang theo <strong>CCCD</strong> và đến quầy Lễ tân trước giờ hẹn 10–15 phút để làm thủ tục tiếp nhận (Check-in).</li>
+                                <li>Nếu đến muộn quá <strong>15 phút</strong> so với giờ hẹn, hệ thống có thể đánh dấu vắng mặt (No-show).</li>
+                                <li>Bạn có thể hủy hoặc đổi lịch trực tuyến miễn phí trước giờ khám tối thiểu <strong>2 giờ</strong> (miễn mốc 2 giờ nếu bác sĩ nghỉ đột xuất).</li>
+                            </ul>
+                        </div>
+                    @elseif ($appointment->status === \App\Models\Appointment::STATUS_CHECKED_IN)
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-xs text-indigo-900">
+                            <strong>Đã tiếp nhận tại quầy:</strong> Vui lòng ngồi chờ tại khu vực phòng khám của
+                            <strong>{{ $appointment->doctor?->user?->name }}</strong> và chú ý số thứ tự <strong>#{{ $appointment->queue_number }}</strong>.
+                        </div>
+                    @endif
 
                     <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
                         <div class="flex flex-wrap items-center gap-2">
@@ -132,7 +210,7 @@
                         </div>
                         <a href="{{ route('patient.dashboard') }}"
                             class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
-                            Hoàn tất & Về Bảng Điều Khiển
+                            Về Bảng Điều Khiển
                         </a>
                     </div>
                 </div>

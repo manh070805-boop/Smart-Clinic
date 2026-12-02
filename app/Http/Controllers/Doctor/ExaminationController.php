@@ -45,11 +45,13 @@ class ExaminationController extends Controller
             $request->user(),
             $selectedDate !== '' ? $selectedDate : Carbon::today()->toDateString()
         );
+        $patientHistoryMap = $this->examinationService->getPatientCompletedHistoryMap($appointments);
 
         return view('doctor.queue', [
             'doctor' => $doctor,
             'appointments' => $appointments,
             'summary' => $summary,
+            'patientHistoryMap' => $patientHistoryMap,
             'selectedDate' => $selectedDate,
             'search' => $search,
             'selectedStatus' => $selectedStatus,
@@ -84,7 +86,17 @@ class ExaminationController extends Controller
      */
     public function completeExam(Request $request, Appointment $appointment): RedirectResponse|JsonResponse
     {
-        $updated = $this->examinationService->completeExam($request->user(), $appointment);
+        $validated = $request->validate([
+            'examination_note' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'examination_note.max' => 'Ghi chú kết quả khám không được vượt quá 1000 ký tự.',
+        ]);
+
+        $updated = $this->examinationService->completeExam(
+            $request->user(),
+            $appointment,
+            $validated['examination_note'] ?? null
+        );
 
         if ($request->expectsJson()) {
             return response()->json([

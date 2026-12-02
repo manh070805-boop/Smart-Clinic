@@ -16,8 +16,7 @@ class CheckInController extends Controller
 {
     public function __construct(
         private readonly ReceptionistCheckInService $checkInService
-    ) {
-    }
+    ) {}
 
     /**
      * Màn hình Bàn Tiếp Đón Lễ Tân: Tra cứu lịch hẹn theo ngày, Tiếp nhận, Xử lý vắng mặt & Theo dõi nghỉ đột xuất (UC_R01–UC_R04).
@@ -108,6 +107,39 @@ class CheckInController extends Controller
             ->with(
                 'success',
                 "Đã đánh dấu vắng mặt (No-show) cho phiếu hẹn {$updated->appointment_code} và giải phóng khung giờ khám."
+            );
+    }
+
+    /**
+     * Xác nhận đã liên hệ hỗ trợ bệnh nhân bị ảnh hưởng do bác sĩ nghỉ đột xuất (UC_R04, LH16).
+     */
+    public function markLeaveContacted(Request $request, Appointment $appointment): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'leave_support_note' => ['nullable', 'string', 'max:500'],
+        ], [
+            'leave_support_note.max' => 'Ghi chú hỗ trợ không được vượt quá 500 ký tự.',
+        ]);
+
+        $updated = $this->checkInService->markLeaveContacted(
+            $request->user(),
+            $appointment,
+            $validated['leave_support_note'] ?? null
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Đã ghi nhận liên hệ hỗ trợ bệnh nhân.',
+                'data' => $updated,
+            ]);
+        }
+
+        return redirect()
+            ->route('receptionist.checkin.index', ['tab' => 'affected'])
+            ->with(
+                'success',
+                "Đã ghi nhận liên hệ hỗ trợ cho phiếu hẹn {$updated->appointment_code} ({$updated->patient?->name})."
             );
     }
 }

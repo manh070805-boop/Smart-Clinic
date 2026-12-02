@@ -29,8 +29,37 @@
                         xử lý các trường hợp quá hạn/vắng mặt.</p>
                 </div>
                 <a href="{{ route('receptionist.checkin.index') }}"
-                    class="inline-flex items-center justify-center px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
+                    class="inline-flex items-center justify-center px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-xl shadow-sm transition whitespace-nowrap">
                     Mở Quầy Tiếp Nhận & Điểm Danh &rarr;
+                </a>
+            </div>
+
+            <!-- Số liệu vận hành hôm nay -->
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <a href="{{ route('receptionist.checkin.index') }}"
+                    class="bg-white p-4 rounded-xl shadow-xs border border-gray-100 hover:border-gray-300 transition">
+                    <p class="text-xs font-bold uppercase text-gray-500">Lịch hôm nay ({{ $todayLabel }})</p>
+                    <p class="text-2xl font-extrabold text-gray-900 mt-1">{{ $summary['total'] ?? 0 }}</p>
+                </a>
+                <a href="{{ route('receptionist.checkin.index', ['status' => 'pending']) }}"
+                    class="bg-white p-4 rounded-xl shadow-xs border border-amber-200 hover:border-amber-400 transition">
+                    <p class="text-xs font-bold uppercase text-amber-700">Chờ Check-in</p>
+                    <p class="text-2xl font-extrabold text-amber-800 mt-1">{{ $summary['pending'] ?? 0 }}</p>
+                </a>
+                <a href="{{ route('receptionist.checkin.index', ['status' => 'checked_in']) }}"
+                    class="bg-white p-4 rounded-xl shadow-xs border border-indigo-200 hover:border-indigo-400 transition">
+                    <p class="text-xs font-bold uppercase text-indigo-700">Đã Check-in</p>
+                    <p class="text-2xl font-extrabold text-indigo-800 mt-1">{{ $summary['checked_in'] ?? 0 }}</p>
+                </a>
+                <a href="{{ route('receptionist.checkin.index', ['status' => 'pending']) }}"
+                    class="bg-white p-4 rounded-xl shadow-xs border border-rose-200 hover:border-rose-400 transition">
+                    <p class="text-xs font-bold uppercase text-rose-700">Đủ ĐK No-show (&ge;15p)</p>
+                    <p class="text-2xl font-extrabold text-rose-800 mt-1">{{ $noShowEligibleCount ?? 0 }}</p>
+                </a>
+                <a href="{{ route('receptionist.checkin.index', ['tab' => 'affected']) }}"
+                    class="bg-white p-4 rounded-xl shadow-xs border border-orange-200 hover:border-orange-400 transition">
+                    <p class="text-xs font-bold uppercase text-orange-700">Nghỉ đột xuất chưa gọi</p>
+                    <p class="text-2xl font-extrabold text-orange-800 mt-1">{{ $uncontactedLeaveCount ?? 0 }}</p>
                 </a>
             </div>
 

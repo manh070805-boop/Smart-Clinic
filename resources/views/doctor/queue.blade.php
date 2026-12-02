@@ -26,9 +26,17 @@
     <div class="py-8" x-data="{
         symptomModalOpen: false,
         selectedAppointment: null,
+        completeModalOpen: false,
+        completeTarget: null,
+        examinationNote: '',
         openSymptomModal(data) {
             this.selectedAppointment = data;
             this.symptomModalOpen = true;
+        },
+        openCompleteModal(data) {
+            this.completeTarget = data;
+            this.examinationNote = '';
+            this.completeModalOpen = true;
         }
     }">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
@@ -175,6 +183,10 @@
                                             ? $aiData['matched_symptoms']
                                             : [];
                                         $aiSpecialty = $aiData['recommended_specialty']['specialty_name'] ?? ($aiData['recommended_specialty'] ?? null);
+                                        $pastHistory = collect($patientHistoryMap[$appointment->patient_id] ?? [])
+                                            ->reject(fn ($h) => (int) $h['appointment_id'] === (int) $appointment->appointment_id)
+                                            ->values()
+                                            ->all();
                                         $modalPayload = [
                                             'appointment_code' => $appointment->appointment_code,
                                             'patient_name' => $appointment->patient?->name,
@@ -186,6 +198,13 @@
                                             'ai_symptoms' => $aiSymptoms,
                                             'ai_specialty' => is_string($aiSpecialty) ? $aiSpecialty : null,
                                             'ai_source' => $aiData['source'] ?? null,
+                                            'examination_note' => $appointment->examination_note,
+                                            'past_history' => $pastHistory,
+                                        ];
+                                        $completePayload = [
+                                            'appointment_code' => $appointment->appointment_code,
+                                            'patient_name' => $appointment->patient?->name,
+                                            'complete_url' => route('doctor.appointments.complete', $appointment),
                                         ];
                                     @endphp
                                     <tr class="hover:bg-blue-50/30 transition">
@@ -254,26 +273,26 @@
                                         </td>
 
                                         <!-- Trạng thái -->
-                                        <td class="px-4 py-4 align-top text-center">
+                                        <td class="px-4 py-4 align-top text-center whitespace-nowrap">
                                             @if ($appointment->status === \App\Models\Appointment::STATUS_CHECKED_IN)
-                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
-                                                    Đã tiếp nhận (Checked-in)
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 whitespace-nowrap">
+                                                    Đã tiếp nhận
                                                 </span>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS)
-                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
-                                                    Đang khám (In Progress)
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 whitespace-nowrap">
+                                                    Đang khám
                                                 </span>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_COMPLETED)
-                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                                                    Đã hoàn thành (Completed)
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">
+                                                    Đã hoàn thành
                                                 </span>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_PENDING)
-                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                                                    Chờ Check-in (Pending)
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">
+                                                    Chờ Check-in
                                                 </span>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_CANCELLED)
-                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
-                                                    Đã hủy (Cancelled)
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 whitespace-nowrap">
+                                                    Đã hủy
                                                 </span>
                                             @endif
                                         </td>
@@ -291,23 +310,26 @@
                                                     </button>
                                                 </form>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS)
-                                                <form method="POST"
-                                                    action="{{ route('doctor.appointments.complete', $appointment) }}"
-                                                    onsubmit="return confirm('Xác nhận hoàn tất lượt khám cho bệnh nhân {{ $appointment->patient?->name }} ({{ $appointment->appointment_code }})?');">
-                                                    @csrf
-                                                    <button type="submit"
-                                                        class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition">
-                                                        ✓ Hoàn tất khám
-                                                    </button>
-                                                </form>
+                                                <button type="button"
+                                                    @click="openCompleteModal(@js($completePayload))"
+                                                    class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition whitespace-nowrap">
+                                                    ✓ Hoàn tất & Ghi kết quả
+                                                </button>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_PENDING)
                                                 <span
                                                     title="Theo quy định SC04, bệnh nhân cần được Lễ tân tiếp nhận (Check-in) trước khi Bác sĩ gọi khám."
-                                                    class="inline-block px-2.5 py-1.5 bg-gray-100 text-gray-400 text-xs font-semibold rounded-lg border border-gray-200 cursor-not-allowed">
+                                                    class="inline-block px-2.5 py-1.5 bg-gray-100 text-gray-400 text-xs font-semibold rounded-lg border border-gray-200 cursor-not-allowed whitespace-nowrap">
                                                     Chờ Lễ tân Check-in
                                                 </span>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_COMPLETED)
-                                                <span class="text-xs font-semibold text-emerald-700">✓ Đã hoàn tất</span>
+                                                <div class="text-right space-y-1">
+                                                    <span class="text-xs font-semibold text-emerald-700">✓ Đã hoàn tất</span>
+                                                    @if ($appointment->examination_note)
+                                                        <p class="text-[11px] text-gray-500 max-w-[180px] ml-auto line-clamp-2" title="{{ $appointment->examination_note }}">
+                                                            {{ $appointment->examination_note }}
+                                                        </p>
+                                                    @endif
+                                                </div>
                                             @else
                                                 <span class="text-xs text-gray-400">—</span>
                                             @endif
@@ -383,6 +405,42 @@
                             <p class="text-xs text-gray-400 italic">Không có dữ liệu trích xuất AI cho phiếu hẹn này.</p>
                         </template>
                     </div>
+
+                    <template x-if="selectedAppointment?.examination_note">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Kết quả khám & Dặn dò đã ghi nhận</p>
+                            <div class="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 whitespace-pre-line"
+                                x-text="selectedAppointment.examination_note"></div>
+                        </div>
+                    </template>
+
+                    <div class="space-y-2 pt-2 border-t border-gray-100">
+                        <p class="text-xs font-bold uppercase tracking-wider text-gray-500">Lịch sử các lần khám trước tại phòng khám</p>
+                        <template x-if="selectedAppointment?.past_history && selectedAppointment.past_history.length > 0">
+                            <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                                <template x-for="item in selectedAppointment.past_history" :key="item.appointment_id">
+                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-mono font-bold text-indigo-700" x-text="item.appointment_code"></span>
+                                            <span class="text-gray-500" x-text="item.date_label"></span>
+                                        </div>
+                                        <div class="text-gray-700 font-semibold" x-text="item.specialty_name + ' — ' + item.doctor_name"></div>
+                                        <template x-if="item.symptom_description">
+                                            <div class="text-gray-600"><span class="font-semibold">Triệu chứng:</span> <span x-text="item.symptom_description"></span></div>
+                                        </template>
+                                        <template x-if="item.examination_note">
+                                            <div class="text-emerald-800 bg-emerald-50/80 px-2 py-1 rounded border border-emerald-100">
+                                                <span class="font-semibold">Kết quả / Dặn dò:</span> <span x-text="item.examination_note"></span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        <template x-if="!selectedAppointment?.past_history || selectedAppointment.past_history.length === 0">
+                            <p class="text-xs text-gray-400 italic">Bệnh nhân chưa có lịch sử lượt khám hoàn tất nào trước đây.</p>
+                        </template>
+                    </div>
                 </div>
 
                 <div class="px-6 py-3 bg-gray-50 border-t border-gray-100 flex justify-end">
@@ -391,6 +449,51 @@
                         Đóng
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Modal Hoàn tất khám & Ghi nhận kết quả tóm tắt (UC_D02, SC04) -->
+        <div x-show="completeModalOpen" style="display: none;"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            @keydown.escape.window="completeModalOpen = false">
+            <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden"
+                @click.away="completeModalOpen = false">
+                <div class="bg-emerald-600 px-6 py-4 text-white flex items-center justify-between">
+                    <div>
+                        <p class="text-xs uppercase tracking-wider text-emerald-100 font-semibold">Hoàn Tất Lượt Khám (UC_D02)</p>
+                        <h3 class="text-lg font-bold">
+                            <span x-text="completeTarget?.patient_name"></span>
+                            <span class="font-mono text-sm text-emerald-100 ml-1" x-text="'(' + (completeTarget?.appointment_code || '') + ')'"></span>
+                        </h3>
+                    </div>
+                    <button type="button" @click="completeModalOpen = false"
+                        class="text-emerald-100 hover:text-white text-xl font-bold">&times;</button>
+                </div>
+
+                <form method="POST" :action="completeTarget?.complete_url" class="p-6 space-y-4">
+                    @csrf
+                    <div>
+                        <label for="doctor-examination-note" class="block text-sm font-bold text-gray-800 mb-1.5">
+                            Kết quả khám & Lời dặn tóm tắt <span class="text-xs font-normal text-gray-500">(Hiển thị cho bệnh nhân xem lại)</span>
+                        </label>
+                        <textarea id="doctor-examination-note" name="examination_note" rows="4" maxlength="1000"
+                            x-model="examinationNote"
+                            placeholder="VD: Viêm họng cấp nhẹ. Dặn uống nhiều nước ấm, nghỉ ngơi và tái khám sau 5 ngày nếu còn sốt..."
+                            class="w-full rounded-xl border-gray-300 text-sm focus:border-emerald-500 focus:ring-emerald-500"></textarea>
+                        <p class="text-xs text-gray-400 mt-1">Tối đa 1.000 ký tự. Có thể để trống nếu không có ghi chú bổ sung.</p>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                        <button type="button" @click="completeModalOpen = false"
+                            class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition">
+                            Hủy
+                        </button>
+                        <button type="submit"
+                            class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                            ✓ Xác Nhận Hoàn Tất
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

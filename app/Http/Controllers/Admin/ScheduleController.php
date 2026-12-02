@@ -40,7 +40,8 @@ class ScheduleController extends Controller
             'doctor.user',
             'doctor.specialty',
             'clinic',
-            'appointments' => fn ($q) => $q->active(),
+        ])->withCount([
+            'appointments as active_appointments_count' => fn ($q) => $q->active(),
         ]);
 
         if ($selectedDate !== '') {
@@ -57,13 +58,36 @@ class ScheduleController extends Controller
 
         $schedules = $query
             ->orderBy('work_date')
-            ->orderBy('start_time')
             ->orderBy('doctor_id')
-            ->limit(150)
+            ->orderBy('start_time')
+            ->limit(240)
             ->get();
+
+        // Gom nhóm theo Ngày + Bác sĩ để hiển thị dạng thẻ lưới gọn thay vì bảng dài 60–150 dòng
+        $scheduleGroups = $schedules
+            ->groupBy(fn (Schedule $s) => ($s->work_date?->format('Y-m-d') ?? '').'|'.$s->doctor_id)
+            ->map(function ($items) {
+                /** @var Schedule $first */
+                $first = $items->first();
+
+                return [
+                    'work_date_label' => $first->work_date?->format('d/m/Y') ?? '—',
+                    'work_date' => $first->work_date?->format('Y-m-d') ?? '',
+                    'doctor_name' => $first->doctor?->user?->name ?? '—',
+                    'doctor_degree' => $first->doctor?->degree ?? '',
+                    'specialty_name' => $first->doctor?->specialty?->specialty_name ?? '—',
+                    'clinic_name' => $first->clinic?->clinic_name ?? '—',
+                    'available_count' => $items->filter(fn (Schedule $s) => ! $s->is_day_off && $s->status === Schedule::STATUS_AVAILABLE)->count(),
+                    'full_count' => $items->filter(fn (Schedule $s) => ! $s->is_day_off && $s->status === Schedule::STATUS_FULL)->count(),
+                    'day_off_count' => $items->filter(fn (Schedule $s) => $s->is_day_off || $s->status === Schedule::STATUS_CANCELLED)->count(),
+                    'slots' => $items->values(),
+                ];
+            })
+            ->values();
 
         return view('admin.schedules', [
             'schedules' => $schedules,
+            'scheduleGroups' => $scheduleGroups,
             'doctors' => Doctor::with(['user', 'specialty', 'clinic'])->orderBy('doctor_id')->get(),
             'clinics' => Clinic::orderBy('clinic_id')->get(),
             'selectedDate' => $selectedDate,

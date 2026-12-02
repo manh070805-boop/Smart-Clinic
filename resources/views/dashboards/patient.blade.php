@@ -51,6 +51,112 @@
                 </div>
             </div>
 
+            <!-- Cảnh báo lịch bị ảnh hưởng nghỉ đột xuất (LH16) -->
+            @if (($stats['affected_by_leave'] ?? 0) > 0)
+                <div class="p-4 bg-rose-50 border border-rose-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                    <div class="text-sm text-rose-900">
+                        <strong class="font-bold">⚠ Thông báo khẩn (LH16):</strong>
+                        Bạn có <strong>{{ $stats['affected_by_leave'] }}</strong> lịch hẹn bị ảnh hưởng do bác sĩ nghỉ đột xuất. Bạn được miễn mốc 2 giờ để đổi hoặc hủy ngay lập tức.
+                    </div>
+                    <a href="{{ route('patient.appointments.index') }}"
+                        class="inline-flex items-center justify-center px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg transition whitespace-nowrap">
+                        Xử lý ngay &rarr;
+                    </a>
+                </div>
+            @endif
+
+            <!-- Thống kê nhanh của Bệnh nhân -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-xl shadow-xs border border-gray-100">
+                    <p class="text-xs font-bold uppercase text-gray-500">Tổng lượt đặt</p>
+                    <p class="text-2xl font-extrabold text-gray-900 mt-1">{{ $stats['total'] ?? 0 }}</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-xs border border-amber-100">
+                    <p class="text-xs font-bold uppercase text-amber-700">Lịch đang hoạt động</p>
+                    <p class="text-2xl font-extrabold text-amber-800 mt-1">{{ $stats['active'] ?? 0 }}</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-xs border border-emerald-100">
+                    <p class="text-xs font-bold uppercase text-emerald-700">Đã hoàn thành</p>
+                    <p class="text-2xl font-extrabold text-emerald-800 mt-1">{{ $stats['completed'] ?? 0 }}</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-xs border border-rose-100">
+                    <p class="text-xs font-bold uppercase text-rose-700">Đã hủy</p>
+                    <p class="text-2xl font-extrabold text-rose-800 mt-1">{{ $stats['cancelled'] ?? 0 }}</p>
+                </div>
+            </div>
+
+            <!-- Lịch hẹn sắp tới gần nhất & Kết quả khám gần nhất -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-xs border border-gray-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-bold text-base text-gray-900">Lịch Hẹn Sắp Tới Gần Nhất</h4>
+                        <a href="{{ route('patient.appointments.index') }}" class="text-xs font-semibold text-emerald-700 hover:underline">
+                            Xem tất cả &rarr;
+                        </a>
+                    </div>
+                    @if ($upcomingAppointment)
+                        <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-2 text-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-emerald-900">{{ $upcomingAppointment->appointment_code }}</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-emerald-800 border border-emerald-200 whitespace-nowrap">
+                                    {{ substr((string) $upcomingAppointment->start_time, 0, 5) }} • {{ $upcomingAppointment->appointment_date?->format('d/m/Y') }}
+                                </span>
+                            </div>
+                            <div class="text-gray-800">
+                                <strong>{{ $upcomingAppointment->doctor?->degree }} {{ $upcomingAppointment->doctor?->user?->name }}</strong>
+                                — {{ $upcomingAppointment->doctor?->specialty?->specialty_name }}
+                            </div>
+                            <div class="text-xs text-gray-600">{{ $upcomingAppointment->doctor?->clinic?->clinic_name }}</div>
+                            <div class="pt-1">
+                                <a href="{{ route('patient.booking.receipt', $upcomingAppointment) }}"
+                                    class="inline-flex items-center text-xs font-bold text-emerald-700 hover:underline">
+                                    Mở phiếu hẹn điện tử &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    @else
+                        <div class="p-4 rounded-xl bg-gray-50 border border-gray-200/70 text-sm text-gray-600 flex items-center justify-between gap-3">
+                            <span>Hiện bạn chưa có lịch hẹn sắp tới nào.</span>
+                            <a href="{{ route('patient.booking') }}"
+                                class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition whitespace-nowrap">
+                                Đặt lịch ngay
+                            </a>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-xs border border-gray-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-bold text-base text-gray-900">Kết Quả Khám Gần Nhất</h4>
+                        <a href="{{ route('patient.appointments.index') }}" class="text-xs font-semibold text-blue-700 hover:underline">
+                            Lịch sử khám &rarr;
+                        </a>
+                    </div>
+                    @if ($latestCompleted)
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-gray-900">{{ $latestCompleted->appointment_code }}</span>
+                                <span class="text-xs text-gray-500">{{ $latestCompleted->appointment_date?->format('d/m/Y') }}</span>
+                            </div>
+                            <div class="text-xs text-gray-700 font-semibold">
+                                {{ $latestCompleted->doctor?->specialty?->specialty_name }} — {{ $latestCompleted->doctor?->user?->name }}
+                            </div>
+                            @if ($latestCompleted->examination_note)
+                                <p class="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 mt-1 whitespace-pre-line">
+                                    {{ $latestCompleted->examination_note }}
+                                </p>
+                            @else
+                                <p class="text-xs text-gray-500 italic">Lượt khám đã hoàn tất (không có ghi chú bổ sung).</p>
+                            @endif
+                        </div>
+                    @else
+                        <div class="p-4 rounded-xl bg-gray-50 border border-gray-200/70 text-sm text-gray-500">
+                            Chưa có lượt khám hoàn tất nào được ghi nhận.
+                        </div>
+                    @endif
+                </div>
+            </div>
+
             <!-- Khối chức năng chính dành cho Bệnh nhân -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <!-- Đặt lịch khám -->
