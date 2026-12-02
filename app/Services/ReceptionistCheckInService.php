@@ -111,7 +111,8 @@ class ReceptionistCheckInService
             throw new AuthorizationException('Chỉ nhân viên Lễ tân mới có quyền tiếp nhận bệnh nhân (PQ07).');
         }
 
-        return DB::transaction(function () use ($appointment) {
+        return DB::transaction(function () use ($actor, $appointment) {
+            /** @var Appointment $lockedAppointment */
             $lockedAppointment = Appointment::with(['schedule', 'doctor.user', 'patient'])
                 ->where('appointment_id', $appointment->appointment_id)
                 ->lockForUpdate()
@@ -147,6 +148,16 @@ class ReceptionistCheckInService
                 'queue_number' => $nextQueueNumber,
             ]);
 
+            AuditLogService::record(
+                action: 'appointment.checked_in',
+                targetType: 'Appointment',
+                targetId: $lockedAppointment->appointment_id,
+                oldValues: ['status' => Appointment::STATUS_PENDING],
+                newValues: ['status' => Appointment::STATUS_CHECKED_IN, 'queue_number' => $nextQueueNumber],
+                note: "Lễ tân tiếp nhận {$lockedAppointment->appointment_code} (STT #{$nextQueueNumber}).",
+                actor: $actor
+            );
+
             return $lockedAppointment->fresh(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });
     }
@@ -163,7 +174,8 @@ class ReceptionistCheckInService
             throw new AuthorizationException('Chỉ nhân viên Lễ tân mới có quyền đánh dấu vắng mặt.');
         }
 
-        return DB::transaction(function () use ($appointment) {
+        return DB::transaction(function () use ($actor, $appointment) {
+            /** @var Appointment $lockedAppointment */
             $lockedAppointment = Appointment::with(['schedule', 'doctor.user', 'patient'])
                 ->where('appointment_id', $appointment->appointment_id)
                 ->lockForUpdate()
@@ -187,6 +199,16 @@ class ReceptionistCheckInService
             ]);
 
             Schedule::releaseSlotIfAvailable($lockedAppointment->schedule_id);
+
+            AuditLogService::record(
+                action: 'appointment.no_show',
+                targetType: 'Appointment',
+                targetId: $lockedAppointment->appointment_id,
+                oldValues: ['status' => Appointment::STATUS_PENDING],
+                newValues: ['status' => Appointment::STATUS_CANCELLED, 'cancel_reason' => 'Vắng mặt (No-show)'],
+                note: "Lễ tân đánh dấu vắng mặt {$lockedAppointment->appointment_code}.",
+                actor: $actor
+            );
 
             return $lockedAppointment->fresh(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });

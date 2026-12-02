@@ -94,6 +94,7 @@ class Schedule extends Model
             return;
         }
 
+        /** @var self|null $schedule */
         $schedule = self::where('schedule_id', $scheduleId)
             ->lockForUpdate()
             ->first();

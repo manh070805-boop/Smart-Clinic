@@ -16,6 +16,10 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
     protected $fillable = [
         'role_id',
         'name',
@@ -24,6 +28,7 @@ class User extends Authenticatable
         'cccd',
         'phone',
         'dob',
+        'is_active',
     ];
 
     protected $hidden = [
@@ -37,6 +42,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'dob' => 'date',
+            'is_active' => 'boolean',
         ];
     }
 

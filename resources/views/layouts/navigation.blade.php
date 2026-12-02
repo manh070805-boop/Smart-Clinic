@@ -17,11 +17,17 @@
                     </x-nav-link>
 
                     @if (Auth::user()->isAdmin())
+                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
+                            Tài Khoản & Phân Quyền
+                        </x-nav-link>
                         <x-nav-link :href="route('admin.catalog.index')" :active="request()->routeIs('admin.catalog.*')">
                             Danh Mục Y Tế
                         </x-nav-link>
                         <x-nav-link :href="route('admin.schedules.index')" :active="request()->routeIs('admin.schedules.*')">
                             Lịch Trực & Nghỉ Đột Xuất
+                        </x-nav-link>
+                        <x-nav-link :href="route('admin.audit-logs.index')" :active="request()->routeIs('admin.audit-logs.*')">
+                            Nhật Ký Hệ Thống
                         </x-nav-link>
                     @endif
 
@@ -100,6 +106,20 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard') || request()->routeIs('*.dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            @if (Auth::user()->isAdmin())
+                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
+                    Tài Khoản & Phân Quyền
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.catalog.index')" :active="request()->routeIs('admin.catalog.*')">
+                    Danh Mục Y Tế
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.schedules.index')" :active="request()->routeIs('admin.schedules.*')">
+                    Lịch Trực & Nghỉ Đột Xuất
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.audit-logs.index')" :active="request()->routeIs('admin.audit-logs.*')">
+                    Nhật Ký Hệ Thống
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->

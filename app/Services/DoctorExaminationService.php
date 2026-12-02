@@ -109,7 +109,8 @@ class DoctorExaminationService
     {
         $doctor = $this->resolveDoctorProfile($actor);
 
-        return DB::transaction(function () use ($doctor, $appointment) {
+        return DB::transaction(function () use ($actor, $doctor, $appointment) {
+            /** @var Appointment $lockedAppointment */
             $lockedAppointment = Appointment::with(['patient', 'doctor.user', 'doctor.specialty', 'schedule'])
                 ->where('appointment_id', $appointment->appointment_id)
                 ->lockForUpdate()
@@ -135,6 +136,16 @@ class DoctorExaminationService
                 'status' => Appointment::STATUS_IN_PROGRESS,
             ]);
 
+            AuditLogService::record(
+                action: 'appointment.exam_started',
+                targetType: 'Appointment',
+                targetId: $lockedAppointment->appointment_id,
+                oldValues: ['status' => Appointment::STATUS_CHECKED_IN],
+                newValues: ['status' => Appointment::STATUS_IN_PROGRESS],
+                note: "Bác sĩ bắt đầu khám {$lockedAppointment->appointment_code}.",
+                actor: $actor
+            );
+
             return $lockedAppointment->fresh(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });
     }
@@ -149,7 +160,8 @@ class DoctorExaminationService
     {
         $doctor = $this->resolveDoctorProfile($actor);
 
-        return DB::transaction(function () use ($doctor, $appointment) {
+        return DB::transaction(function () use ($actor, $doctor, $appointment) {
+            /** @var Appointment $lockedAppointment */
             $lockedAppointment = Appointment::with(['patient', 'doctor.user', 'doctor.specialty', 'schedule'])
                 ->where('appointment_id', $appointment->appointment_id)
                 ->lockForUpdate()
@@ -174,6 +186,16 @@ class DoctorExaminationService
             $lockedAppointment->update([
                 'status' => Appointment::STATUS_COMPLETED,
             ]);
+
+            AuditLogService::record(
+                action: 'appointment.exam_completed',
+                targetType: 'Appointment',
+                targetId: $lockedAppointment->appointment_id,
+                oldValues: ['status' => Appointment::STATUS_IN_PROGRESS],
+                newValues: ['status' => Appointment::STATUS_COMPLETED],
+                note: "Bác sĩ hoàn tất lượt khám {$lockedAppointment->appointment_code}.",
+                actor: $actor
+            );
 
             return $lockedAppointment->fresh(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });

@@ -48,6 +48,7 @@ class DashboardController extends Controller
             ->groupBy('doctors.specialty_id')
             ->pluck('total', 'specialty_id');
 
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Specialty> $specialties */
         $specialties = Specialty::withCount(['doctors', 'symptoms'])->get();
 
         $specialtyStats = $specialties->map(fn (Specialty $specialty) => [

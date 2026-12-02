@@ -38,11 +38,16 @@
             @endif
 
             <!-- Tabs -->
-            <div class="flex border-b border-gray-200 gap-2">
+            <div class="flex flex-wrap border-b border-gray-200 gap-2">
                 <button type="button" @click="activeTab = 'specialties'"
                     :class="activeTab === 'specialties' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 bg-gray-50'"
                     class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-xl transition">
                     Chuyên khoa ({{ $specialties->count() }})
+                </button>
+                <button type="button" @click="activeTab = 'clinics'"
+                    :class="activeTab === 'clinics' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 bg-gray-50'"
+                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-xl transition">
+                    Phòng khám ({{ $clinics->count() }})
                 </button>
                 <button type="button" @click="activeTab = 'doctors'"
                     :class="activeTab === 'doctors' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 bg-gray-50'"
@@ -103,6 +108,96 @@
                                     <td class="px-4 py-3 text-right">
                                         <form method="POST" action="{{ route('admin.catalog.specialties.destroy', $specialty) }}"
                                             onsubmit="return confirm('Xóa chuyên khoa {{ $specialty->specialty_name }}?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-xs font-bold text-rose-600 hover:underline">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 1B: PHÒNG KHÁM (UC_A02) -->
+            <div x-show="activeTab === 'clinics'" style="display: none;" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-fit">
+                    <h3 class="font-bold text-gray-900 mb-4">Thêm Phòng Khám / Cơ Sở</h3>
+                    <form method="POST" action="{{ route('admin.catalog.clinics.store') }}" class="space-y-3">
+                        @csrf
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Tên phòng khám *</label>
+                            <input type="text" name="clinic_name" required placeholder="VD: Cơ sở 2 - Cầu Giấy"
+                                class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Địa chỉ *</label>
+                            <input type="text" name="address" required placeholder="VD: 123 Cầu Giấy, Hà Nội"
+                                class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Số điện thoại</label>
+                            <input type="text" name="phone" placeholder="024-3999-8888"
+                                class="w-full rounded-lg border-gray-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Mô tả</label>
+                            <textarea name="description" rows="2" placeholder="Thông tin cơ sở..."
+                                class="w-full rounded-lg border-gray-300 text-sm"></textarea>
+                        </div>
+                        <button type="submit"
+                            class="w-full px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                            + Thêm Phòng Khám
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead class="bg-gray-50 text-xs font-bold uppercase text-gray-500">
+                            <tr>
+                                <th class="px-4 py-3 text-left">Phòng khám & Địa chỉ</th>
+                                <th class="px-4 py-3 text-center">Bác sĩ / Ca trực</th>
+                                <th class="px-4 py-3 text-right">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach ($clinics as $clinic)
+                                <tr x-data="{ editing: false }">
+                                    <td class="px-4 py-3">
+                                        <div x-show="!editing">
+                                            <div class="font-bold text-gray-900">{{ $clinic->clinic_name }}</div>
+                                            <div class="text-xs text-gray-500">{{ $clinic->address }}</div>
+                                            @if ($clinic->phone)
+                                                <div class="text-xs text-gray-400">SĐT: {{ $clinic->phone }}</div>
+                                            @endif
+                                        </div>
+                                        <form x-show="editing" style="display: none;" method="POST"
+                                            action="{{ route('admin.catalog.clinics.update', $clinic) }}" class="space-y-2">
+                                            @csrf
+                                            @method('PUT')
+                                            <input type="text" name="clinic_name" value="{{ $clinic->clinic_name }}" required
+                                                class="w-full rounded-lg border-gray-300 text-xs">
+                                            <input type="text" name="address" value="{{ $clinic->address }}" required
+                                                class="w-full rounded-lg border-gray-300 text-xs">
+                                            <input type="text" name="phone" value="{{ $clinic->phone }}" placeholder="SĐT"
+                                                class="w-full rounded-lg border-gray-300 text-xs">
+                                            <div class="flex gap-2">
+                                                <button type="submit" class="px-2.5 py-1 bg-indigo-600 text-white text-xs font-bold rounded">Lưu</button>
+                                                <button type="button" @click="editing = false" class="px-2.5 py-1 bg-gray-100 text-gray-700 text-xs font-bold rounded">Hủy</button>
+                                            </div>
+                                        </form>
+                                    </td>
+                                    <td class="px-4 py-3 text-center text-xs text-gray-600">
+                                        {{ $clinic->doctors_count }} BS / {{ $clinic->schedules_count }} ca
+                                    </td>
+                                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                                        <button type="button" @click="editing = !editing"
+                                            class="text-xs font-bold text-indigo-600 hover:underline">Sửa</button>
+                                        <form method="POST" action="{{ route('admin.catalog.clinics.destroy', $clinic) }}"
+                                            class="inline"
+                                            onsubmit="return confirm('Xóa phòng khám {{ $clinic->clinic_name }}?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-xs font-bold text-rose-600 hover:underline">Xóa</button>

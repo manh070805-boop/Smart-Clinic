@@ -20,6 +20,7 @@ class AppointmentBookingService
      */
     public function getSchedulesForDoctorAndDate(int $doctorId, string $workDate): Collection
     {
+        /** @var Collection<int, Schedule> $schedules */
         $schedules = Schedule::withCount([
             'appointments as active_appointments_count' => fn ($query) => $query->active(),
         ])
@@ -79,12 +80,13 @@ class AppointmentBookingService
 
         return DB::transaction(function () use ($patient, $scheduleId, $symptomDescription, $aiExtractedData) {
             // Khóa bản ghi khung giờ ở tầng DB để chống Race Condition (LH05)
+            /** @var Schedule|null $schedule */
             $schedule = Schedule::with(['doctor.specialty', 'clinic'])
                 ->where('schedule_id', $scheduleId)
                 ->lockForUpdate()
                 ->first();
 
-            if (!$schedule) {
+            if (! $schedule) {
                 throw ValidationException::withMessages([
                     'schedule_id' => 'Khung giờ khám không tồn tại trong hệ thống.',
                 ]);
@@ -92,6 +94,7 @@ class AppointmentBookingService
 
             // Chống gửi lặp yêu cầu (Idempotency - LH06):
             // Nếu chính bệnh nhân này đã đặt thành công đúng khung giờ này rồi -> trả về phiếu hẹn hiện có
+            /** @var Appointment|null $existingSameSlot */
             $existingSameSlot = Appointment::where('patient_id', $patient->id)
                 ->where('schedule_id', $schedule->schedule_id)
                 ->active()
@@ -163,6 +166,22 @@ class AppointmentBookingService
             if (($activeCount + 1) >= $schedule->max_patients) {
                 $schedule->update(['status' => Schedule::STATUS_FULL]);
             }
+
+            AuditLogService::record(
+                action: 'appointment.booked',
+                targetType: 'Appointment',
+                targetId: $appointment->appointment_id,
+                newValues: [
+                    'appointment_code' => $appointment->appointment_code,
+                    'doctor_id' => $appointment->doctor_id,
+                    'schedule_id' => $appointment->schedule_id,
+                    'appointment_date' => $schedule->work_date->format('Y-m-d'),
+                    'start_time' => $schedule->start_time,
+                    'status' => Appointment::STATUS_PENDING,
+                ],
+                note: "Bệnh nhân đặt lịch khám {$appointment->appointment_code}.",
+                actor: $patient
+            );
 
             return [
                 'appointment' => $appointment->load(['doctor.user', 'doctor.specialty', 'doctor.clinic', 'patient', 'schedule']),

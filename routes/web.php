@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
+use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Doctor\ExaminationController;
 use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\BookingController;
@@ -39,13 +41,26 @@ Route::get('/dashboard', function () {
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-    // Quản lý danh mục Chuyên khoa, Bác sĩ, Triệu chứng (T4.3 - UC_A02)
+    // Quản lý danh mục Chuyên khoa, Phòng khám, Bác sĩ, Triệu chứng (T4.3 - UC_A02)
     Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
     Route::post('/catalog/specialties', [CatalogController::class, 'storeSpecialty'])->name('catalog.specialties.store');
     Route::delete('/catalog/specialties/{specialty}', [CatalogController::class, 'destroySpecialty'])->name('catalog.specialties.destroy');
+    Route::post('/catalog/clinics', [CatalogController::class, 'storeClinic'])->name('catalog.clinics.store');
+    Route::put('/catalog/clinics/{clinic}', [CatalogController::class, 'updateClinic'])->name('catalog.clinics.update');
+    Route::delete('/catalog/clinics/{clinic}', [CatalogController::class, 'destroyClinic'])->name('catalog.clinics.destroy');
     Route::post('/catalog/symptoms', [CatalogController::class, 'storeSymptom'])->name('catalog.symptoms.store');
     Route::delete('/catalog/symptoms/{symptom}', [CatalogController::class, 'destroySymptom'])->name('catalog.symptoms.destroy');
     Route::post('/catalog/doctors', [CatalogController::class, 'storeDoctor'])->name('catalog.doctors.store');
+
+    // Quản lý tài khoản & phân quyền (UC_A01)
+    Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
+    Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+    Route::patch('/users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role.update');
+    Route::patch('/users/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])->name('users.toggle-active');
+    Route::patch('/users/{user}/reset-password', [UserManagementController::class, 'resetPassword'])->name('users.reset-password');
+
+    // Nhật ký thay đổi toàn hệ thống (SC02, SC03)
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 
     // Quản lý lịch làm việc & xử lý bác sĩ nghỉ đột xuất (T4.3 - UC_A03, UC_A04, LH16)
     Route::get('/schedules', [AdminScheduleController::class, 'index'])->name('schedules.index');
@@ -109,4 +124,4 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

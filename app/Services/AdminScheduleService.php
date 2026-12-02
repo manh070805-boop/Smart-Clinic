@@ -66,6 +66,7 @@ class AdminScheduleService
     public function markDayOff(Schedule $schedule): array
     {
         return DB::transaction(function () use ($schedule) {
+            /** @var Schedule $lockedSchedule */
             $lockedSchedule = Schedule::where('schedule_id', $schedule->schedule_id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -75,6 +76,11 @@ class AdminScheduleService
                     'schedule' => 'Khung giờ này đã được đánh dấu nghỉ đột xuất trước đó.',
                 ]);
             }
+
+            $oldValues = [
+                'is_day_off' => (bool) $lockedSchedule->is_day_off,
+                'status' => $lockedSchedule->status,
+            ];
 
             $lockedSchedule->update([
                 'is_day_off' => true,
@@ -86,6 +92,19 @@ class AdminScheduleService
                 ->update([
                     'is_affected_by_leave' => true,
                 ]);
+
+            AuditLogService::record(
+                action: 'schedule.day_off',
+                targetType: 'Schedule',
+                targetId: $lockedSchedule->schedule_id,
+                oldValues: $oldValues,
+                newValues: [
+                    'is_day_off' => true,
+                    'status' => Schedule::STATUS_CANCELLED,
+                    'affected_pending_appointments' => $affectedCount,
+                ],
+                note: "Đánh dấu nghỉ đột xuất ca #{$lockedSchedule->schedule_id} (ảnh hưởng {$affectedCount} lịch Pending)."
+            );
 
             return [
                 'schedule' => $lockedSchedule->fresh(['doctor.user', 'doctor.specialty', 'clinic']),
