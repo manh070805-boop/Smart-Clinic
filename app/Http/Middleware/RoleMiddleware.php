@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
@@ -19,6 +20,25 @@ class RoleMiddleware
 
         if (! $user) {
             return redirect()->route('login');
+        }
+
+        if (! $user->is_active) {
+            Auth::logout();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tài khoản của bạn đã bị khóa bởi Quản trị viên.',
+                ], 403);
+            }
+
+            return redirect()->route('login')->withErrors([
+                'email' => 'Tài khoản của bạn đã bị khóa bởi Quản trị viên.',
+            ]);
         }
 
         $userRole = strtolower(trim((string) $user->role?->role_name));

@@ -26,6 +26,10 @@
                     <p class="text-sm text-gray-600 mt-1">Bảng điều khiển trung tâm Smart Clinic — quản lý danh mục y tế, công bố lịch khám, xử lý nghỉ đột xuất và báo cáo thống kê.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('admin.users.index') }}"
+                        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                        Tài khoản & Phân quyền
+                    </a>
                     <a href="{{ route('admin.catalog.index') }}"
                         class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
                         Quản lý Danh mục
@@ -33,6 +37,10 @@
                     <a href="{{ route('admin.schedules.index') }}"
                         class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
                         Lịch trực & Nghỉ đột xuất
+                    </a>
+                    <a href="{{ route('admin.audit-logs.index') }}"
+                        class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                        Nhật ký hệ thống
                     </a>
                 </div>
             </div>

@@ -39,7 +39,7 @@ class AppointmentManagementService
         $appointment->loadMissing('doctor.specialty');
         $specialtyId = $appointment->doctor?->specialty_id;
 
-        if (! $specialtyId) {
+        if (!$specialtyId) {
             return collect();
         }
 
@@ -59,11 +59,14 @@ class AppointmentManagementService
                 ->whereDate('work_date', '<=', Carbon::today()->addDays(7)->toDateString());
         }
 
-        return $query->orderBy('work_date')
+        /** @var Collection<int, Schedule> $schedules */
+        $schedules = $query->orderBy('work_date')
             ->orderBy('start_time')
-            ->get()
+            ->get();
+
+        return $schedules
             ->filter(function (Schedule $schedule) {
-                $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d').' '.$schedule->start_time);
+                $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d') . ' ' . $schedule->start_time);
 
                 return $startDateTime->isFuture() && $schedule->isBookable();
             })
@@ -89,6 +92,7 @@ class AppointmentManagementService
     public function cancel(User $patient, Appointment $appointment, string $cancelReason): Appointment
     {
         return DB::transaction(function () use ($patient, $appointment, $cancelReason) {
+            /** @var Appointment $lockedAppointment */
             $lockedAppointment = Appointment::with(['schedule'])
                 ->where('appointment_id', $appointment->appointment_id)
                 ->lockForUpdate()
@@ -104,7 +108,7 @@ class AppointmentManagementService
                 ]);
             }
 
-            if (! $lockedAppointment->canBeCancelledOrRescheduled()) {
+            if (!$lockedAppointment->canBeCancelledOrRescheduled()) {
                 throw ValidationException::withMessages([
                     'appointment' => 'Chỉ được phép hủy lịch trước giờ bắt đầu khám ít nhất 2 giờ (LH08).',
                 ]);
@@ -117,6 +121,16 @@ class AppointmentManagementService
 
             Schedule::releaseSlotIfAvailable($lockedAppointment->schedule_id);
 
+            AuditLogService::record(
+                action: 'appointment.cancelled',
+                targetType: 'Appointment',
+                targetId: $lockedAppointment->appointment_id,
+                oldValues: ['status' => Appointment::STATUS_PENDING],
+                newValues: ['status' => Appointment::STATUS_CANCELLED, 'cancel_reason' => trim($cancelReason)],
+                note: "Bệnh nhân hủy lịch hẹn {$lockedAppointment->appointment_code}.",
+                actor: $patient
+            );
+
             return $lockedAppointment->fresh(['doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });
     }
@@ -127,6 +141,7 @@ class AppointmentManagementService
     public function reschedule(User $patient, Appointment $appointment, int $newScheduleId): Appointment
     {
         return DB::transaction(function () use ($patient, $appointment, $newScheduleId) {
+            /** @var Appointment $lockedAppointment */
             $lockedAppointment = Appointment::with(['doctor', 'schedule'])
                 ->where('appointment_id', $appointment->appointment_id)
                 ->lockForUpdate()
@@ -142,7 +157,7 @@ class AppointmentManagementService
                 ]);
             }
 
-            if (! $lockedAppointment->canBeCancelledOrRescheduled()) {
+            if (!$lockedAppointment->canBeCancelledOrRescheduled()) {
                 throw ValidationException::withMessages([
                     'appointment' => 'Chỉ được phép đổi lịch trước giờ bắt đầu khám cũ ít nhất 2 giờ.',
                 ]);
@@ -166,8 +181,9 @@ class AppointmentManagementService
                 ->get()
                 ->keyBy('schedule_id');
 
+            /** @var Schedule|null $newSchedule */
             $newSchedule = $lockedSchedules->get($newScheduleId);
-            if (! $newSchedule) {
+            if (!$newSchedule) {
                 throw ValidationException::withMessages([
                     'new_schedule_id' => 'Khung giờ khám mới không tồn tại.',
                 ]);
@@ -188,8 +204,8 @@ class AppointmentManagementService
             }
 
             // Kiểm tra khung giờ mới phải ở tương lai (LH03)
-            $newStartDateTime = Carbon::parse($newSchedule->work_date->format('Y-m-d').' '.$newSchedule->start_time);
-            if (! $newStartDateTime->isFuture()) {
+            $newStartDateTime = Carbon::parse($newSchedule->work_date->format('Y-m-d') . ' ' . $newSchedule->start_time);
+            if (!$newStartDateTime->isFuture()) {
                 throw ValidationException::withMessages([
                     'new_schedule_id' => 'Không thể đổi sang khung giờ đã bắt đầu hoặc trong quá khứ.',
                 ]);
@@ -221,6 +237,13 @@ class AppointmentManagementService
                 ]);
             }
 
+            $oldSnapshot = [
+                'doctor_id' => $lockedAppointment->doctor_id,
+                'schedule_id' => $oldScheduleId,
+                'appointment_date' => $lockedAppointment->appointment_date?->format('Y-m-d'),
+                'start_time' => $lockedAppointment->start_time,
+            ];
+
             // Cập nhật lịch hẹn sang khung giờ mới
             $lockedAppointment->update([
                 'doctor_id' => $newSchedule->doctor_id,
@@ -238,6 +261,21 @@ class AppointmentManagementService
 
             // Giải phóng chỗ khung giờ cũ sau khi đã giữ chắc khung giờ mới
             Schedule::releaseSlotIfAvailable($oldScheduleId);
+
+            AuditLogService::record(
+                action: 'appointment.rescheduled',
+                targetType: 'Appointment',
+                targetId: $lockedAppointment->appointment_id,
+                oldValues: $oldSnapshot,
+                newValues: [
+                    'doctor_id' => $newSchedule->doctor_id,
+                    'schedule_id' => $newSchedule->schedule_id,
+                    'appointment_date' => $newSchedule->work_date->format('Y-m-d'),
+                    'start_time' => $newSchedule->start_time,
+                ],
+                note: "Bệnh nhân đổi lịch hẹn {$lockedAppointment->appointment_code}.",
+                actor: $patient
+            );
 
             return $lockedAppointment->fresh(['doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });
