@@ -66,7 +66,7 @@
                                     <div class="text-xs text-gray-500">{{ $log->actor?->role?->role_name ?? 'system' }}</div>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 whitespace-nowrap">
                                         {{ $log->action_label }}
                                     </span>
                                     <div class="text-[11px] font-mono text-gray-400 mt-1">{{ $log->action }}</div>

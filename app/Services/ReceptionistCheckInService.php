@@ -59,7 +59,7 @@ class ReceptionistCheckInService
     {
         $search = $search ? trim($search) : '';
 
-        $query = Appointment::with(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule'])
+        $query = Appointment::with(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule', 'leaveContactedBy'])
             ->where('is_affected_by_leave', true);
 
         if ($search !== '') {
@@ -211,6 +211,54 @@ class ReceptionistCheckInService
             );
 
             return $lockedAppointment->fresh(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
+        });
+    }
+
+    /**
+     * Đánh dấu Lễ tân đã gọi điện liên hệ hỗ trợ bệnh nhân bị ảnh hưởng nghỉ đột xuất (UC_R04, LH16).
+     */
+    public function markLeaveContacted(User $actor, Appointment $appointment, ?string $supportNote = null): Appointment
+    {
+        if (!$actor->isReceptionist()) {
+            throw new AuthorizationException('Chỉ nhân viên Lễ tân mới có quyền xác nhận đã liên hệ hỗ trợ.');
+        }
+
+        $cleanNote = $supportNote !== null && trim($supportNote) !== '' ? trim($supportNote) : null;
+
+        return DB::transaction(function () use ($actor, $appointment, $cleanNote) {
+            /** @var Appointment $lockedAppointment */
+            $lockedAppointment = Appointment::with(['patient', 'doctor.user', 'leaveContactedBy'])
+                ->where('appointment_id', $appointment->appointment_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (!$lockedAppointment->is_affected_by_leave) {
+                throw ValidationException::withMessages([
+                    'appointment' => 'Lịch hẹn này không thuộc danh sách bị ảnh hưởng nghỉ đột xuất (LH16).',
+                ]);
+            }
+
+            $lockedAppointment->update([
+                'leave_contacted_at' => Carbon::now(),
+                'leave_contacted_by' => $actor->id,
+                'leave_support_note' => $cleanNote,
+            ]);
+
+            $newValues = ['leave_contacted_at' => $lockedAppointment->leave_contacted_at?->format('d/m/Y H:i')];
+            if ($cleanNote !== null) {
+                $newValues['leave_support_note'] = $cleanNote;
+            }
+
+            AuditLogService::record(
+                action: 'appointment.leave_contacted',
+                targetType: 'Appointment',
+                targetId: $lockedAppointment->appointment_id,
+                newValues: $newValues,
+                note: "Lễ tân đã liên hệ hỗ trợ ca nghỉ đột xuất {$lockedAppointment->appointment_code}.",
+                actor: $actor
+            );
+
+            return $lockedAppointment->fresh(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule', 'leaveContactedBy']);
         });
     }
 }

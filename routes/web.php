@@ -5,12 +5,15 @@ use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\Doctor\DashboardController as DoctorDashboardController;
 use App\Http\Controllers\Doctor\ExaminationController;
 use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\BookingController;
+use App\Http\Controllers\Patient\DashboardController as PatientDashboardController;
 use App\Http\Controllers\Patient\SymptomAnalysisController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Receptionist\CheckInController;
+use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -70,9 +73,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
 // Nhóm route Bác sĩ (Doctor Portal)
 Route::middleware(['auth', 'role:doctor'])->prefix('doctor')->name('doctor.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboards.doctor');
-    })->name('dashboard');
+    Route::get('/dashboard', [DoctorDashboardController::class, 'index'])->name('dashboard');
 
     // Hàng đợi khám bệnh, xem triệu chứng AI & cập nhật tiến trình khám (T4.2)
     Route::get('/queue', [ExaminationController::class, 'index'])->name('queue.index');
@@ -82,21 +83,18 @@ Route::middleware(['auth', 'role:doctor'])->prefix('doctor')->name('doctor.')->g
 
 // Nhóm route Lễ tân (Receptionist Portal)
 Route::middleware(['auth', 'role:receptionist'])->prefix('receptionist')->name('receptionist.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboards.receptionist');
-    })->name('dashboard');
+    Route::get('/dashboard', [ReceptionistDashboardController::class, 'index'])->name('dashboard');
 
-    // Tiếp nhận (Check-in), cấp số thứ tự, đánh dấu vắng mặt sau 15 phút & theo dõi nghỉ đột xuất (T4.1)
+    // Tiếp nhận (Check-in), cấp số thứ tự, đánh dấu vắng mặt sau 15 phút & theo dõi nghỉ đột xuất (T4.1, UC_R04)
     Route::get('/check-in', [CheckInController::class, 'index'])->name('checkin.index');
     Route::post('/appointments/{appointment}/check-in', [CheckInController::class, 'checkIn'])->name('appointments.check-in');
     Route::post('/appointments/{appointment}/no-show', [CheckInController::class, 'markNoShow'])->name('appointments.no-show');
+    Route::post('/appointments/{appointment}/leave-contacted', [CheckInController::class, 'markLeaveContacted'])->name('appointments.leave-contacted');
 });
 
 // Nhóm route Bệnh nhân (Patient Portal)
 Route::middleware(['auth', 'role:patient'])->prefix('patient')->name('patient.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboards.patient');
-    })->name('dashboard');
+    Route::get('/dashboard', [PatientDashboardController::class, 'index'])->name('dashboard');
 
     // Quản lý lịch sử đặt lịch, hủy lịch & đổi lịch của Bệnh nhân (T3.3)
     Route::get('/appointments', [AppointmentController::class, 'index'])->name('appointments.index');

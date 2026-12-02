@@ -151,16 +151,54 @@ class DoctorExaminationService
     }
 
     /**
-     * Hoàn tất lượt khám: chỉ cho phép chuyển từ in_progress -> completed (UC_D02, PQ05–PQ06, SC04 mục 3).
+     * Lấy nhanh tối đa $limitPerPatient lượt khám Completed gần nhất theo từng bệnh nhân trong hàng đợi (1 query, tránh N+1).
+     *
+     * @param  Collection<int, Appointment>  $appointments
+     * @return array<int, array<int, array<string, mixed>>>
+     */
+    public function getPatientCompletedHistoryMap(Collection $appointments, int $limitPerPatient = 5): array
+    {
+        $patientIds = $appointments->pluck('patient_id')->filter()->unique()->values()->all();
+        if (empty($patientIds)) {
+            return [];
+        }
+
+        $completed = Appointment::with(['doctor.user', 'doctor.specialty'])
+            ->whereIn('patient_id', $patientIds)
+            ->where('status', Appointment::STATUS_COMPLETED)
+            ->orderByDesc('appointment_date')
+            ->orderByDesc('start_time')
+            ->orderByDesc('appointment_id')
+            ->get();
+
+        $map = [];
+        foreach ($completed->groupBy('patient_id') as $patientId => $items) {
+            $map[(int) $patientId] = $items->take($limitPerPatient)->map(fn (Appointment $item) => [
+                'appointment_id' => $item->appointment_id,
+                'appointment_code' => $item->appointment_code,
+                'date_label' => ($item->appointment_date?->format('d/m/Y') ?? '').' • '.substr((string) $item->start_time, 0, 5),
+                'doctor_name' => $item->doctor?->user?->name ?? '—',
+                'specialty_name' => $item->doctor?->specialty?->specialty_name ?? '—',
+                'symptom_description' => $item->symptom_description,
+                'examination_note' => $item->examination_note,
+            ])->values()->all();
+        }
+
+        return $map;
+    }
+
+    /**
+     * Hoàn tất lượt khám: chỉ cho phép chuyển từ in_progress -> completed kèm ghi chú kết quả tóm tắt (UC_D02, PQ05–PQ06, SC04 mục 3).
      *
      * @throws AuthorizationException
      * @throws ValidationException
      */
-    public function completeExam(User $actor, Appointment $appointment): Appointment
+    public function completeExam(User $actor, Appointment $appointment, ?string $examinationNote = null): Appointment
     {
         $doctor = $this->resolveDoctorProfile($actor);
+        $cleanNote = $examinationNote !== null && trim($examinationNote) !== '' ? trim($examinationNote) : null;
 
-        return DB::transaction(function () use ($actor, $doctor, $appointment) {
+        return DB::transaction(function () use ($actor, $doctor, $appointment, $cleanNote) {
             /** @var Appointment $lockedAppointment */
             $lockedAppointment = Appointment::with(['patient', 'doctor.user', 'doctor.specialty', 'schedule'])
                 ->where('appointment_id', $appointment->appointment_id)
@@ -185,14 +223,20 @@ class DoctorExaminationService
 
             $lockedAppointment->update([
                 'status' => Appointment::STATUS_COMPLETED,
+                'examination_note' => $cleanNote,
             ]);
+
+            $newAuditValues = ['status' => Appointment::STATUS_COMPLETED];
+            if ($cleanNote !== null) {
+                $newAuditValues['examination_note'] = $cleanNote;
+            }
 
             AuditLogService::record(
                 action: 'appointment.exam_completed',
                 targetType: 'Appointment',
                 targetId: $lockedAppointment->appointment_id,
                 oldValues: ['status' => Appointment::STATUS_IN_PROGRESS],
-                newValues: ['status' => Appointment::STATUS_COMPLETED],
+                newValues: $newAuditValues,
                 note: "Bác sĩ hoàn tất lượt khám {$lockedAppointment->appointment_code}.",
                 actor: $actor
             );

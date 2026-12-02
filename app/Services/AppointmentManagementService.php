@@ -39,7 +39,7 @@ class AppointmentManagementService
         $appointment->loadMissing('doctor.specialty');
         $specialtyId = $appointment->doctor?->specialty_id;
 
-        if (!$specialtyId) {
+        if (! $specialtyId) {
             return collect();
         }
 
@@ -66,7 +66,7 @@ class AppointmentManagementService
 
         return $schedules
             ->filter(function (Schedule $schedule) {
-                $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d') . ' ' . $schedule->start_time);
+                $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d').' '.$schedule->start_time);
 
                 return $startDateTime->isFuture() && $schedule->isBookable();
             })
@@ -108,7 +108,7 @@ class AppointmentManagementService
                 ]);
             }
 
-            if (!$lockedAppointment->canBeCancelledOrRescheduled()) {
+            if (! $lockedAppointment->canBeCancelledOrRescheduled()) {
                 throw ValidationException::withMessages([
                     'appointment' => 'Chỉ được phép hủy lịch trước giờ bắt đầu khám ít nhất 2 giờ (LH08).',
                 ]);
@@ -157,7 +157,7 @@ class AppointmentManagementService
                 ]);
             }
 
-            if (!$lockedAppointment->canBeCancelledOrRescheduled()) {
+            if (! $lockedAppointment->canBeCancelledOrRescheduled()) {
                 throw ValidationException::withMessages([
                     'appointment' => 'Chỉ được phép đổi lịch trước giờ bắt đầu khám cũ ít nhất 2 giờ.',
                 ]);
@@ -183,7 +183,7 @@ class AppointmentManagementService
 
             /** @var Schedule|null $newSchedule */
             $newSchedule = $lockedSchedules->get($newScheduleId);
-            if (!$newSchedule) {
+            if (! $newSchedule) {
                 throw ValidationException::withMessages([
                     'new_schedule_id' => 'Khung giờ khám mới không tồn tại.',
                 ]);
@@ -204,8 +204,8 @@ class AppointmentManagementService
             }
 
             // Kiểm tra khung giờ mới phải ở tương lai (LH03)
-            $newStartDateTime = Carbon::parse($newSchedule->work_date->format('Y-m-d') . ' ' . $newSchedule->start_time);
-            if (!$newStartDateTime->isFuture()) {
+            $newStartDateTime = Carbon::parse($newSchedule->work_date->format('Y-m-d').' '.$newSchedule->start_time);
+            if (! $newStartDateTime->isFuture()) {
                 throw ValidationException::withMessages([
                     'new_schedule_id' => 'Không thể đổi sang khung giờ đã bắt đầu hoặc trong quá khứ.',
                 ]);
@@ -251,6 +251,9 @@ class AppointmentManagementService
                 'appointment_date' => $newSchedule->work_date->format('Y-m-d'),
                 'start_time' => $newSchedule->start_time,
                 'is_affected_by_leave' => false,
+                'leave_contacted_at' => null,
+                'leave_contacted_by' => null,
+                'leave_support_note' => null,
                 'rescheduled_at' => Carbon::now(),
             ]);
 

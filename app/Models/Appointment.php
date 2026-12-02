@@ -45,7 +45,11 @@ class Appointment extends Model
         'symptom_description',
         'ai_extracted_data',
         'cancel_reason',
+        'examination_note',
         'is_affected_by_leave',
+        'leave_contacted_at',
+        'leave_contacted_by',
+        'leave_support_note',
         'rescheduled_at',
     ];
 
@@ -54,6 +58,7 @@ class Appointment extends Model
         return [
             'appointment_date' => 'date',
             'is_affected_by_leave' => 'boolean',
+            'leave_contacted_at' => 'datetime',
             'rescheduled_at' => 'datetime',
             'queue_number' => 'integer',
         ];
@@ -96,6 +101,11 @@ class Appointment extends Model
         return $this->belongsTo(Schedule::class, 'schedule_id', 'schedule_id');
     }
 
+    public function leaveContactedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'leave_contacted_by', 'id');
+    }
+
     /**
      * Thời điểm bắt đầu khám (Carbon datetime)
      */
@@ -105,14 +115,19 @@ class Appointment extends Model
     }
 
     /**
-     * Kiểm tra điều kiện Hủy hoặc Đổi lịch (SC03, LH07, LH08):
+     * Kiểm tra điều kiện Hủy hoặc Đổi lịch (SC03, LH07, LH08, LH16):
      * - Trạng thái phải là Pending (chưa check-in, chưa khám, chưa hủy).
-     * - Thời điểm hiện tại phải cách giờ khám ít nhất 2 giờ (>= 120 phút).
+     * - Ngoại lệ LH16: nếu lịch bị ảnh hưởng do bác sĩ nghỉ đột xuất -> miễn mốc 2 giờ để bệnh nhân chủ động đổi/hủy ngay.
+     * - Lịch bình thường: thời điểm hiện tại phải cách giờ khám ít nhất 2 giờ (>= 120 phút).
      */
     public function canBeCancelledOrRescheduled(): bool
     {
         if ($this->status !== self::STATUS_PENDING) {
             return false;
+        }
+
+        if ($this->is_affected_by_leave) {
+            return true;
         }
 
         $now = Carbon::now();

@@ -283,32 +283,32 @@
                                         </td>
 
                                         <!-- Trạng thái -->
-                                        <td class="px-4 py-4 align-top text-center">
+                                        <td class="px-4 py-4 align-top text-center whitespace-nowrap">
                                             @if ($appointment->status === \App\Models\Appointment::STATUS_PENDING)
                                                 <span
-                                                    class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                                                    Chờ khám (Pending)
+                                                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap">
+                                                    Chờ khám
                                                 </span>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_CHECKED_IN)
                                                 <span
-                                                    class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
-                                                    Đã tiếp nhận (Checked-in)
+                                                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 whitespace-nowrap">
+                                                    Đã tiếp nhận
                                                 </span>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_IN_PROGRESS)
-                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
-                                                    Đang khám (In Progress)
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 whitespace-nowrap">
+                                                    Đang khám
                                                 </span>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_COMPLETED)
                                                 <span
-                                                    class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                                                    Đã hoàn thành (Completed)
+                                                    class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">
+                                                    Đã hoàn thành
                                                 </span>
                                             @elseif ($appointment->status === \App\Models\Appointment::STATUS_CANCELLED)
-                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
-                                                    Đã hủy (Cancelled)
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 whitespace-nowrap">
+                                                    Đã hủy
                                                 </span>
                                                 @if ($appointment->cancel_reason)
-                                                    <div class="text-[11px] text-rose-600 mt-1 max-w-[180px] mx-auto">
+                                                    <div class="text-[11px] text-rose-600 mt-1 max-w-[180px] mx-auto whitespace-normal">
                                                         Lý do: {{ $appointment->cancel_reason }}
                                                     </div>
                                                 @endif
@@ -391,20 +391,21 @@
                                     <th class="px-4 py-3 text-left">Bệnh Nhân Cần Liên Hệ</th>
                                     <th class="px-4 py-3 text-left">Số Điện Thoại & CCCD</th>
                                     <th class="px-4 py-3 text-left">Ca Khám Bị Ảnh Hưởng</th>
-                                    <th class="px-4 py-3 text-center">Trạng Thái Hiện Tại</th>
+                                    <th class="px-4 py-3 text-center whitespace-nowrap">Trạng Thái Hỗ Trợ</th>
+                                    <th class="px-4 py-3 text-right whitespace-nowrap">Xác Nhận Liên Hệ (UC_R04)</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 bg-white">
                                 @foreach ($affectedAppointments as $affected)
-                                    <tr class="hover:bg-rose-50/40 transition">
-                                        <td class="px-4 py-4 font-mono font-bold text-rose-700">
+                                    <tr class="hover:bg-rose-50/40 transition align-top">
+                                        <td class="px-4 py-4 font-mono font-bold text-rose-700 whitespace-nowrap">
                                             {{ $affected->appointment_code }}
                                         </td>
                                         <td class="px-4 py-4">
                                             <div class="font-bold text-gray-900">{{ $affected->patient?->name }}</div>
                                             <div class="text-xs text-gray-500">Email: {{ $affected->patient?->email }}</div>
                                         </td>
-                                        <td class="px-4 py-4">
+                                        <td class="px-4 py-4 whitespace-nowrap">
                                             <div class="font-mono font-bold text-indigo-700 text-sm">
                                                 ☎ {{ $affected->patient?->phone ?? 'Chưa có SĐT' }}
                                             </div>
@@ -422,10 +423,44 @@
                                                 {{ substr((string) $affected->start_time, 0, 5) }}
                                             </div>
                                         </td>
-                                        <td class="px-4 py-4 text-center">
-                                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
-                                                Cần liên hệ hỗ trợ ({{ $affected->status }})
-                                            </span>
+                                        <td class="px-4 py-4 text-center whitespace-nowrap">
+                                            @if ($affected->leave_contacted_at)
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">
+                                                    ✓ Đã liên hệ
+                                                </span>
+                                                <div class="text-[11px] text-gray-500 mt-1">
+                                                    {{ $affected->leave_contacted_at->format('H:i d/m') }}
+                                                    @if ($affected->leaveContactedBy)
+                                                        &bull; {{ $affected->leaveContactedBy->name }}
+                                                    @endif
+                                                </div>
+                                                @if ($affected->leave_support_note)
+                                                    <div class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-100 rounded px-2 py-1 mt-1 max-w-[200px] mx-auto whitespace-normal text-left">
+                                                        {{ $affected->leave_support_note }}
+                                                    </div>
+                                                @endif
+                                            @else
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 whitespace-nowrap">
+                                                    Chưa liên hệ ({{ $affected->status }})
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-4 text-right">
+                                            <form method="POST" action="{{ route('receptionist.appointments.leave-contacted', $affected) }}"
+                                                class="flex flex-col items-end gap-1.5 min-w-[210px]">
+                                                @csrf
+                                                <label for="support-note-{{ $affected->appointment_id }}" class="sr-only">Ghi chú hỗ trợ</label>
+                                                <input id="support-note-{{ $affected->appointment_id }}" type="text"
+                                                    name="leave_support_note"
+                                                    value="{{ $affected->leave_support_note }}"
+                                                    maxlength="500"
+                                                    placeholder="Ghi chú (VD: Đã gọi, BN sẽ đổi sang chiều)"
+                                                    class="w-full rounded-lg border-gray-300 text-xs py-1.5">
+                                                <button type="submit"
+                                                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold border transition whitespace-nowrap {{ $affected->leave_contacted_at ? 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-300' : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600' }}">
+                                                    {{ $affected->leave_contacted_at ? 'Cập nhật ghi chú' : '✓ Đánh dấu đã liên hệ' }}
+                                                </button>
+                                            </form>
                                         </td>
                                     </tr>
                                 @endforeach

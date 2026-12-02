@@ -63,7 +63,7 @@
 
             <!-- TAB 1: CHUYÊN KHOA -->
             <div x-show="activeTab === 'specialties'" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-fit">
                     <h3 class="font-bold text-gray-900 mb-4">Thêm Chuyên Khoa Mới</h3>
                     <form method="POST" action="{{ route('admin.catalog.specialties.store') }}" class="space-y-4">
                         @csrf
@@ -86,7 +86,7 @@
                     </form>
                 </div>
 
-                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-gray-50 text-xs font-bold uppercase text-gray-500">
                             <tr>
@@ -212,7 +212,7 @@
 
             <!-- TAB 2: BÁC SĨ -->
             <div x-show="activeTab === 'doctors'" style="display: none;" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-fit">
                     <h3 class="font-bold text-gray-900 mb-4">Thêm Tài Khoản & Hồ Sơ Bác Sĩ</h3>
                     <form method="POST" action="{{ route('admin.catalog.doctors.store') }}" class="space-y-3">
                         @csrf
@@ -268,7 +268,7 @@
                     </form>
                 </div>
 
-                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-gray-50 text-xs font-bold uppercase text-gray-500">
                             <tr>
@@ -296,8 +296,8 @@
             </div>
 
             <!-- TAB 3: TRIỆU CHỨNG -->
-            <div x-show="activeTab === 'symptoms'" style="display: none;" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div x-show="activeTab === 'symptoms'" x-data="{ symptomQuery: '' }" style="display: none;" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-fit">
                     <h3 class="font-bold text-gray-900 mb-4">Thêm Triệu Chứng Chuẩn</h3>
                     <form method="POST" action="{{ route('admin.catalog.symptoms.store') }}" class="space-y-3">
                         @csrf
@@ -327,33 +327,43 @@
                 </div>
 
                 <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm">
-                        <thead class="bg-gray-50 text-xs font-bold uppercase text-gray-500">
-                            <tr>
-                                <th class="px-4 py-3 text-left">Mã</th>
-                                <th class="px-4 py-3 text-left">Tên triệu chứng</th>
-                                <th class="px-4 py-3 text-left">Chuyên khoa</th>
-                                <th class="px-4 py-3 text-right">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            @foreach ($symptoms as $sym)
+                    <div class="p-3 bg-gray-50/70 border-b border-gray-200 flex items-center justify-between gap-3">
+                        <input type="text" x-model.trim="symptomQuery" placeholder="Lọc nhanh theo mã, tên triệu chứng hoặc chuyên khoa..."
+                            class="w-full sm:max-w-sm rounded-lg border-gray-300 text-xs focus:border-indigo-500 focus:ring-indigo-500">
+                        <span class="text-xs text-gray-500 whitespace-nowrap">Tổng: {{ $symptoms->count() }}</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                            <thead class="bg-gray-50 text-xs font-bold uppercase text-gray-500 sticky top-0">
                                 <tr>
-                                    <td class="px-4 py-3 font-mono text-xs font-bold text-gray-600">{{ $sym->symptom_code }}</td>
-                                    <td class="px-4 py-3 font-semibold text-gray-900">{{ $sym->symptom_name }}</td>
-                                    <td class="px-4 py-3 text-emerald-700 font-semibold">{{ $sym->specialty?->specialty_name }}</td>
-                                    <td class="px-4 py-3 text-right">
-                                        <form method="POST" action="{{ route('admin.catalog.symptoms.destroy', $sym) }}"
-                                            onsubmit="return confirm('Xóa triệu chứng {{ $sym->symptom_name }}?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-xs font-bold text-rose-600 hover:underline">Xóa</button>
-                                        </form>
-                                    </td>
+                                    <th class="px-4 py-3 text-left">Mã</th>
+                                    <th class="px-4 py-3 text-left">Tên triệu chứng</th>
+                                    <th class="px-4 py-3 text-left">Chuyên khoa</th>
+                                    <th class="px-4 py-3 text-right">Thao tác</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                @foreach ($symptoms as $sym)
+                                    @php
+                                        $symSearch = mb_strtolower($sym->symptom_code . ' ' . $sym->symptom_name . ' ' . ($sym->specialty?->specialty_name ?? ''));
+                                    @endphp
+                                    <tr x-show="!symptomQuery || @js($symSearch).includes(symptomQuery.toLowerCase())">
+                                        <td class="px-4 py-2.5 font-mono text-xs font-bold text-gray-600 whitespace-nowrap">{{ $sym->symptom_code }}</td>
+                                        <td class="px-4 py-2.5 font-semibold text-gray-900">{{ $sym->symptom_name }}</td>
+                                        <td class="px-4 py-2.5 text-emerald-700 font-semibold whitespace-nowrap">{{ $sym->specialty?->specialty_name }}</td>
+                                        <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                            <form method="POST" action="{{ route('admin.catalog.symptoms.destroy', $sym) }}"
+                                                onsubmit="return confirm('Xóa triệu chứng {{ $sym->symptom_name }}?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-xs font-bold text-rose-600 hover:underline">Xóa</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 

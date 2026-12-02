@@ -19,6 +19,7 @@
     </x-slot>
 
     <div class="py-8" x-data="{
+        statusFilter: 'all',
         cancelModalOpen: false,
         cancelTarget: null,
         cancelReason: '',
@@ -147,6 +148,9 @@
                 <strong>Quy định Hủy / Đổi lịch (SC03):</strong>
                 Bạn chỉ có thể hủy hoặc đổi sang khung giờ khác (cùng chuyên khoa) khi lịch hẹn đang ở trạng thái
                 <strong>Chờ khám</strong> và thời điểm hiện tại cách giờ bắt đầu khám ít nhất <strong>2 giờ</strong>.
+                <span class="block mt-1 text-xs text-blue-800">
+                    <strong>Ngoại lệ nghỉ đột xuất (LH16):</strong> Nếu lịch khám của bạn bị ảnh hưởng do bác sĩ nghỉ đột xuất, bạn được phép chủ động đổi lịch hoặc hủy ngay lập tức (miễn giới hạn 2 giờ).
+                </span>
             </div>
 
             @if ($appointments->isEmpty())
@@ -158,9 +162,40 @@
                     </a>
                 </div>
             @else
+                @php
+                    $activeCount = $appointments->whereIn('status', \App\Models\Appointment::ACTIVE_STATUSES)->count();
+                    $completedCount = $appointments->where('status', \App\Models\Appointment::STATUS_COMPLETED)->count();
+                    $cancelledCount = $appointments->where('status', \App\Models\Appointment::STATUS_CANCELLED)->count();
+                @endphp
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="statusFilter = 'all'"
+                        :class="statusFilter === 'all' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'"
+                        class="px-3 py-1.5 rounded-full text-xs font-bold border transition whitespace-nowrap">
+                        Tất cả ({{ $appointments->count() }})
+                    </button>
+                    <button type="button" @click="statusFilter = 'active'"
+                        :class="statusFilter === 'active' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'"
+                        class="px-3 py-1.5 rounded-full text-xs font-bold border transition whitespace-nowrap">
+                        Đang hoạt động ({{ $activeCount }})
+                    </button>
+                    <button type="button" @click="statusFilter = 'completed'"
+                        :class="statusFilter === 'completed' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50'"
+                        class="px-3 py-1.5 rounded-full text-xs font-bold border transition whitespace-nowrap">
+                        Hoàn thành ({{ $completedCount }})
+                    </button>
+                    <button type="button" @click="statusFilter = 'cancelled'"
+                        :class="statusFilter === 'cancelled' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-800 border-rose-200 hover:bg-rose-50'"
+                        class="px-3 py-1.5 rounded-full text-xs font-bold border transition whitespace-nowrap">
+                        Đã hủy ({{ $cancelledCount }})
+                    </button>
+                </div>
+
                 <div class="space-y-4">
                     @foreach ($appointments as $appointment)
                         @php
+                            $filterGroup = in_array($appointment->status, \App\Models\Appointment::ACTIVE_STATUSES, true)
+                                ? 'active'
+                                : $appointment->status;
                             $statusMeta = match ($appointment->status) {
                                 \App\Models\Appointment::STATUS_PENDING => ['label' => 'Chờ khám', 'classes' => 'bg-amber-100 text-amber-800 border-amber-200'],
                                 \App\Models\Appointment::STATUS_CHECKED_IN => ['label' => 'Đã tiếp nhận', 'classes' => 'bg-blue-100 text-blue-800 border-blue-200'],
@@ -182,24 +217,25 @@
                             ];
                         @endphp
 
-                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                        <div x-show="statusFilter === 'all' || statusFilter === '{{ $filterGroup }}'"
+                            class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                                 <div class="space-y-2">
                                     <div class="flex flex-wrap items-center gap-2.5">
                                         <span class="font-mono font-bold text-base text-gray-900">
                                             {{ $appointment->appointment_code }}
                                         </span>
-                                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full border {{ $statusMeta['classes'] }}">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold rounded-full border whitespace-nowrap {{ $statusMeta['classes'] }}">
                                             {{ $statusMeta['label'] }}
                                         </span>
                                         @if ($appointment->rescheduled_at)
-                                            <span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-purple-50 text-purple-700 border border-purple-200">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap">
                                                 Đã đổi lịch lúc {{ $appointment->rescheduled_at->format('H:i d/m/Y') }}
                                             </span>
                                         @endif
                                         @if ($appointment->is_affected_by_leave)
-                                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-orange-100 text-orange-800 border border-orange-200">
-                                                Bác sĩ nghỉ đột xuất — Cần hỗ trợ đổi lịch
+                                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap">
+                                                ⚠ Bác sĩ nghỉ đột xuất — Được đổi/hủy ngay (miễn mốc 2 giờ)
                                             </span>
                                         @endif
                                     </div>
@@ -223,6 +259,13 @@
                                         <p class="text-xs text-gray-500">
                                             Triệu chứng: {{ $appointment->symptom_description }}
                                         </p>
+                                    @endif
+
+                                    @if ($appointment->examination_note)
+                                        <div class="mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950">
+                                            <div class="font-bold text-emerald-800 mb-0.5">Kết quả khám & Dặn dò của Bác sĩ:</div>
+                                            <div class="whitespace-pre-line">{{ $appointment->examination_note }}</div>
+                                        </div>
                                     @endif
 
                                     @if ($appointment->cancel_reason)
