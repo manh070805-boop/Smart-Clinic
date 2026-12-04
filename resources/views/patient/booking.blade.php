@@ -73,6 +73,25 @@
             this.analyzeSymptoms();
         },
 
+        resolveAjaxError(response, payload, fallbackMessage) {
+            if (response.status === 429) {
+                return 'Bạn thao tác quá nhanh (vượt giới hạn 15 lần/phút). Vui lòng đợi ít giây rồi thử lại hoặc tự chọn chuyên khoa bên dưới.';
+            }
+            if (response.status === 403) {
+                return payload?.message || 'Hồ sơ cá nhân của bạn chưa đầy đủ CCCD, SĐT và Ngày sinh (SC03/LH17). Vui lòng cập nhật hồ sơ trước khi tiếp tục.';
+            }
+            if (response.status === 419 || response.status === 401) {
+                return 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang (F5) và đăng nhập lại.';
+            }
+            if (response.status === 422 && payload?.errors) {
+                const firstFieldErrors = Object.values(payload.errors)[0];
+                if (Array.isArray(firstFieldErrors) && firstFieldErrors.length > 0) {
+                    return firstFieldErrors[0];
+                }
+            }
+            return payload?.message || fallbackMessage;
+        },
+
         async analyzeSymptoms() {
             this.errorMessage = '';
             if (!this.symptomsText || this.symptomsText.trim().length < 3) {
@@ -92,10 +111,14 @@
                     body: JSON.stringify({ symptoms_text: this.symptomsText })
                 });
 
-                const payload = await response.json();
+                const payload = await response.json().catch(() => ({}));
 
                 if (!response.ok) {
-                    this.errorMessage = payload.message || 'Không thể phân tích triệu chứng lúc này.';
+                    this.errorMessage = this.resolveAjaxError(
+                        response,
+                        payload,
+                        'Không thể phân tích triệu chứng lúc này. Bạn có thể tự chọn chuyên khoa bên dưới.'
+                    );
                     return;
                 }
 
@@ -163,10 +186,14 @@
                         'Accept': 'application/json'
                     }
                 });
-                const payload = await response.json();
+                const payload = await response.json().catch(() => ({}));
 
                 if (!response.ok || !payload.success) {
-                    this.scheduleError = payload.message || 'Không thể tải danh sách khung giờ khám.';
+                    this.scheduleError = this.resolveAjaxError(
+                        response,
+                        payload,
+                        'Không thể tải danh sách khung giờ khám.'
+                    );
                     return;
                 }
 

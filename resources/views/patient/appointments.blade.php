@@ -109,9 +109,17 @@
                 const response = await fetch(appointment.reschedule_slots_url, {
                     headers: { 'Accept': 'application/json' }
                 });
-                const payload = await response.json();
+                const payload = await response.json().catch(() => ({}));
                 if (!response.ok || !payload.success) {
-                    this.slotsError = payload.message || 'Không thể tải danh sách khung giờ đổi lịch.';
+                    if (response.status === 429) {
+                        this.slotsError = 'Bạn đang thao tác quá nhanh. Vui lòng đợi ít giây rồi thử lại.';
+                    } else if (response.status === 403) {
+                        this.slotsError = payload?.message || 'Bạn không có quyền xem khung giờ đổi lịch cho phiếu hẹn này.';
+                    } else if (response.status === 419 || response.status === 401) {
+                        this.slotsError = 'Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang (F5) và đăng nhập lại.';
+                    } else {
+                        this.slotsError = payload?.message || 'Không thể tải danh sách khung giờ đổi lịch.';
+                    }
                     return;
                 }
                 this.rescheduleSlots = payload.data || [];

@@ -20,7 +20,183 @@
         </div>
     </x-slot>
 
-    <div class="py-8" x-data="{ activeTab: @js($activeTab) }">
+    <div class="py-8" x-data="{
+        activeTab: @js($activeTab),
+        qrModalOpen: false,
+        qrCodeInput: '',
+        qrBusy: false,
+        qrCameraActive: false,
+        qrStatusType: '',
+        qrStatusMessage: '',
+        qrLastResult: null,
+        qrStream: null,
+        qrTimer: null,
+
+        async openQrCamera() {
+            this.qrModalOpen = true;
+            this.qrStatusType = '';
+            this.qrStatusMessage = '';
+            this.qrLastResult = null;
+            await this.$nextTick();
+            this.startCamera();
+        },
+
+        closeQrModal() {
+            this.stopCamera();
+            this.qrModalOpen = false;
+        },
+
+        async startCamera() {
+            this.stopCamera();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                this.qrStatusType = 'error';
+                this.qrStatusMessage = 'Trình duyệt hoặc kết nối HTTP hiện tại không hỗ trợ bật Camera. Bạn có thể dùng nút Chọn ảnh QR bên dưới hoặc quét bằng máy quét mã vạch.';
+                return;
+            }
+
+            try {
+                this.qrStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+                const video = this.$refs.qrVideo;
+                if (!video) return;
+                video.srcObject = this.qrStream;
+                await video.play();
+                this.qrCameraActive = true;
+                this.qrStatusType = 'info';
+                this.qrStatusMessage = 'Đưa mã QR trên điện thoại hoặc phiếu in của bệnh nhân vào giữa khung hình...';
+
+                this.qrTimer = setInterval(() => this.scanVideoFrame(), 220);
+            } catch (err) {
+                this.qrCameraActive = false;
+                this.qrStatusType = 'error';
+                this.qrStatusMessage = 'Không thể truy cập Camera (chưa cấp quyền hoặc máy không có webcam). Hãy dùng nút Chọn ảnh phiếu QR để quét thử ngay.';
+            }
+        },
+
+        stopCamera() {
+            if (this.qrTimer) {
+                clearInterval(this.qrTimer);
+                this.qrTimer = null;
+            }
+            if (this.qrStream) {
+                this.qrStream.getTracks().forEach(t => t.stop());
+                this.qrStream = null;
+            }
+            this.qrCameraActive = false;
+        },
+
+        scanVideoFrame() {
+            const video = this.$refs.qrVideo;
+            const canvas = this.$refs.qrCanvas;
+            if (!video || !canvas || !this.qrCameraActive || this.qrBusy || video.readyState !== video.HAVE_ENOUGH_DATA) {
+                return;
+            }
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+            if (typeof window.jsQR === 'function') {
+                const decoded = window.jsQR(imageData.data, imageData.width, imageData.height, {
+                    inversionAttempts: 'dontInvert'
+                });
+                if (decoded && decoded.data) {
+                    this.stopCamera();
+                    this.qrCodeInput = decoded.data.trim();
+                    this.submitQrCode(decoded.data.trim());
+                }
+            }
+        },
+
+        decodeImageFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            event.target.value = '';
+
+            this.qrModalOpen = true;
+            this.stopCamera();
+            this.qrStatusType = 'info';
+            this.qrStatusMessage = 'Đang đọc mã QR từ hình ảnh...';
+            this.qrLastResult = null;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = this.$refs.qrCanvas;
+                    if (!canvas) return;
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(img, 0, 0);
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+                    const decoded = typeof window.jsQR === 'function'
+                        ? window.jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'attemptBoth' })
+                        : null;
+
+                    if (decoded && decoded.data) {
+                        this.qrCodeInput = decoded.data.trim();
+                        this.submitQrCode(decoded.data.trim());
+                    } else {
+                        this.qrStatusType = 'error';
+                        this.qrStatusMessage = 'Không nhận diện được mã QR trong hình ảnh này. Vui lòng chụp rõ nét hơn hoặc nhập mã SC-... trực tiếp.';
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        },
+
+        async submitQrCode(code) {
+            const trimmed = (code || '').trim();
+            if (!trimmed || this.qrBusy) return;
+
+            this.qrBusy = true;
+            this.qrStatusType = 'info';
+            this.qrStatusMessage = 'Đang xác nhận tiếp nhận phiếu ' + trimmed + '...';
+            this.qrLastResult = null;
+
+            try {
+                const response = await fetch('{{ route('receptionist.checkin.qr') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ qr_code: trimmed })
+                });
+
+                const payload = await response.json().catch(() => ({}));
+
+                if (!response.ok || !payload.success) {
+                    let msg = payload?.message || 'Không thể tiếp nhận phiếu hẹn này.';
+                    if (payload?.errors) {
+                        const firstErr = Object.values(payload.errors)[0];
+                        if (Array.isArray(firstErr) && firstErr.length > 0) {
+                            msg = firstErr[0];
+                        }
+                    }
+                    this.qrStatusType = 'error';
+                    this.qrStatusMessage = msg;
+                    return;
+                }
+
+                this.qrLastResult = payload.data || null;
+                this.qrStatusType = payload.already_checked_in ? 'warning' : 'success';
+                this.qrStatusMessage = payload.message || 'Tiếp nhận thành công!';
+            } catch (e) {
+                this.qrStatusType = 'error';
+                this.qrStatusMessage = 'Lỗi kết nối máy chủ khi quét mã QR. Vui lòng thử lại.';
+            } finally {
+                this.qrBusy = false;
+            }
+        }
+    }">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
             <!-- Thông báo thành công -->
@@ -87,6 +263,129 @@
                         <span class="text-xs font-semibold underline">Xem &rarr;</span>
                     </p>
                 </button>
+            </div>
+
+            <!-- Khối Quét QR Tiếp Nhận Nhanh 1 bước tại quầy (Cách 2 song song thủ công — UC_R02) -->
+            <div class="bg-gradient-to-r from-indigo-50 via-white to-emerald-50 p-5 rounded-xl shadow-sm border border-indigo-200/80">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white whitespace-nowrap">
+                                CÁCH 2 · TIẾP NHẬN NHANH 1 BƯỚC
+                            </span>
+                            <h3 class="font-bold text-base text-gray-900">Quét Mã QR Phiếu Hẹn Để Tiếp Nhận Ngay</h3>
+                        </div>
+                        <p class="text-xs text-gray-600">
+                            Dùng máy quét mã vạch/QR USB, bật Camera laptop/điện thoại hoặc chọn ảnh chụp phiếu QR — hệ thống tự động đổi trạng thái sang <strong>Đã tiếp nhận (Check-in)</strong> và cấp <strong>STT hàng đợi</strong> ngay lập tức.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <form method="POST" action="{{ route('receptionist.checkin.qr') }}"
+                            class="flex items-center gap-2 w-full sm:w-auto">
+                            @csrf
+                            <label for="qr_code_input" class="sr-only">Mã QR phiếu hẹn</label>
+                            <input type="text" id="qr_code_input" name="qr_code" x-model="qrCodeInput" required
+                                placeholder="Quét hoặc dán mã SC-..."
+                                class="w-full sm:w-56 rounded-lg border-indigo-300 text-sm font-mono focus:border-indigo-500 focus:ring-indigo-500 bg-white">
+                            <button type="submit"
+                                class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition whitespace-nowrap">
+                                ✓ Tiếp nhận QR
+                            </button>
+                        </form>
+
+                        <button type="button" @click="openQrCamera()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition whitespace-nowrap">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            Quét bằng Camera
+                        </button>
+
+                        <label
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-bold rounded-lg shadow-xs transition cursor-pointer whitespace-nowrap">
+                            <span>Chọn ảnh QR</span>
+                            <input type="file" accept="image/*" class="hidden" @change="decodeImageFile($event)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Quét QR bằng Camera / Ảnh chụp phiếu -->
+            <div x-show="qrModalOpen" style="display: none;"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"
+                @keydown.escape.window="closeQrModal()">
+                <div class="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-lg overflow-hidden">
+                    <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-base">Máy Quét Mã QR Tại Quầy Lễ Tân</h3>
+                            <p class="text-xs text-indigo-100">Đưa mã QR trên phiếu bệnh nhân vào camera để tự động Check-in</p>
+                        </div>
+                        <button type="button" @click="closeQrModal()"
+                            class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">
+                            Đóng ✕
+                        </button>
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        <div class="relative bg-gray-900 rounded-xl overflow-hidden aspect-video flex items-center justify-center">
+                            <video x-ref="qrVideo" playsinline muted class="w-full h-full object-cover"
+                                x-show="qrCameraActive"></video>
+                            <canvas x-ref="qrCanvas" class="hidden"></canvas>
+
+                            <div x-show="qrCameraActive"
+                                class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                <div class="w-44 h-44 border-2 border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]"></div>
+                            </div>
+
+                            <div x-show="!qrCameraActive" class="text-center p-6 text-gray-300 text-xs space-y-2">
+                                <p class="font-semibold text-sm text-white">Camera đang tạm dừng</p>
+                                <p>Bấm "Bật lại Camera" để quét tiếp hoặc chọn file ảnh chụp phiếu QR bên dưới.</p>
+                            </div>
+                        </div>
+
+                        <div x-show="qrStatusMessage"
+                            :class="{
+                                'bg-emerald-50 border-emerald-200 text-emerald-900': qrStatusType === 'success',
+                                'bg-amber-50 border-amber-200 text-amber-900': qrStatusType === 'warning',
+                                'bg-rose-50 border-rose-200 text-rose-900': qrStatusType === 'error',
+                                'bg-indigo-50 border-indigo-200 text-indigo-900': qrStatusType === 'info',
+                            }"
+                            class="p-3.5 rounded-xl border text-xs font-semibold space-y-2">
+                            <p x-text="qrStatusMessage"></p>
+                            <template x-if="qrLastResult">
+                                <div class="pt-2 border-t border-current/15 grid grid-cols-2 gap-1.5 text-xs font-normal">
+                                    <div>Mã phiếu: <strong class="font-mono" x-text="qrLastResult.appointment_code"></strong></div>
+                                    <div>STT hàng đợi: <strong class="font-mono text-sm" x-text="'#' + qrLastResult.queue_number"></strong></div>
+                                    <div>Bệnh nhân: <strong x-text="qrLastResult.patient_name"></strong></div>
+                                    <div>Bác sĩ: <strong x-text="qrLastResult.doctor_name"></strong></div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <div class="flex items-center gap-2">
+                                <button type="button" @click="startCamera()"
+                                    class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition">
+                                    Bật lại Camera
+                                </button>
+                                <label
+                                    class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-lg cursor-pointer transition">
+                                    Chọn ảnh QR
+                                    <input type="file" accept="image/*" class="hidden" @change="decodeImageFile($event)">
+                                </label>
+                            </div>
+
+                            <button type="button" x-show="qrLastResult" @click="window.location.reload()"
+                                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition">
+                                Cập nhật danh sách ✓
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Thanh tìm kiếm & lọc (UC_R01) -->
