@@ -43,6 +43,7 @@ Route::get('/dashboard', function () {
 // Nhóm route Quản trị viên (Admin Portal)
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/export-csv', [AdminDashboardController::class, 'exportCsv'])->name('dashboard.export-csv');
 
     // Quản lý danh mục Chuyên khoa, Phòng khám, Bác sĩ, Triệu chứng (T4.3 - UC_A02)
     Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
@@ -87,6 +88,7 @@ Route::middleware(['auth', 'role:receptionist'])->prefix('receptionist')->name('
 
     // Tiếp nhận (Check-in), cấp số thứ tự, đánh dấu vắng mặt sau 15 phút & theo dõi nghỉ đột xuất (T4.1, UC_R04)
     Route::get('/check-in', [CheckInController::class, 'index'])->name('checkin.index');
+    Route::post('/check-in/qr', [CheckInController::class, 'quickQrCheckIn'])->name('checkin.qr');
     Route::post('/appointments/{appointment}/check-in', [CheckInController::class, 'checkIn'])->name('appointments.check-in');
     Route::post('/appointments/{appointment}/no-show', [CheckInController::class, 'markNoShow'])->name('appointments.no-show');
     Route::post('/appointments/{appointment}/leave-contacted', [CheckInController::class, 'markLeaveContacted'])->name('appointments.leave-contacted');
@@ -122,4 +124,4 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

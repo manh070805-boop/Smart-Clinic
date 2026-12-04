@@ -88,6 +88,47 @@ class CheckInController extends Controller
     }
 
     /**
+     * Tiếp nhận nhanh bằng quét mã QR tại quầy Lễ tân (Cách 2 song song với tiếp nhận thủ công — UC_R02).
+     */
+    public function quickQrCheckIn(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'qr_code' => ['required', 'string', 'max:120'],
+        ], [
+            'qr_code.required' => 'Vui lòng quét hoặc nhập mã phiếu hẹn cần tiếp nhận.',
+        ]);
+
+        $result = $this->checkInService->checkInByQrCode($request->user(), $validated['qr_code']);
+        $appointment = $result['appointment'];
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'already_checked_in' => $result['already_checked_in'],
+                'message' => $result['message'],
+                'data' => [
+                    'appointment_id' => $appointment->appointment_id,
+                    'appointment_code' => $appointment->appointment_code,
+                    'status' => $appointment->status,
+                    'queue_number' => $appointment->queue_number,
+                    'patient_name' => $appointment->patient?->name,
+                    'doctor_name' => $appointment->doctor?->user?->name,
+                    'specialty_name' => $appointment->doctor?->specialty?->specialty_name,
+                    'appointment_date' => $appointment->appointment_date?->format('d/m/Y'),
+                    'start_time' => substr((string) $appointment->start_time, 0, 5),
+                ],
+            ]);
+        }
+
+        return redirect()
+            ->route('receptionist.checkin.index', [
+                'date' => $appointment->appointment_date?->format('Y-m-d'),
+                'search' => $appointment->appointment_code,
+            ])
+            ->with('success', $result['message']);
+    }
+
+    /**
      * Đánh dấu vắng mặt (No-show) khi đã quá giờ bắt đầu khám >= 15 phút (UC_R03, SC04 mục 4).
      */
     public function markNoShow(Request $request, Appointment $appointment): RedirectResponse|JsonResponse

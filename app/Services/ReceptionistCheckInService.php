@@ -23,7 +23,7 @@ class ReceptionistCheckInService
         $date = $filters['date'] ?? Carbon::today()->toDateString();
         $search = isset($filters['search']) ? trim((string) $filters['search']) : '';
         $status = isset($filters['status']) ? trim((string) $filters['status']) : '';
-        $doctorId = !empty($filters['doctor_id']) ? (int) $filters['doctor_id'] : null;
+        $doctorId = ! empty($filters['doctor_id']) ? (int) $filters['doctor_id'] : null;
 
         $query = Appointment::with(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
 
@@ -107,7 +107,7 @@ class ReceptionistCheckInService
      */
     public function checkIn(User $actor, Appointment $appointment): Appointment
     {
-        if (!$actor->isReceptionist()) {
+        if (! $actor->isReceptionist()) {
             throw new AuthorizationException('Chỉ nhân viên Lễ tân mới có quyền tiếp nhận bệnh nhân (PQ07).');
         }
 
@@ -163,6 +163,55 @@ class ReceptionistCheckInService
     }
 
     /**
+     * Tiếp nhận nhanh qua mã QR tại quầy Lễ tân (Cách 2 song song với tiếp nhận thủ công — UC_R02, PQ07).
+     *
+     * @return array{appointment: Appointment, already_checked_in: bool, message: string}
+     */
+    public function checkInByQrCode(User $actor, string $rawPayload): array
+    {
+        if (! $actor->isReceptionist()) {
+            throw new AuthorizationException('Chỉ nhân viên Lễ tân mới có quyền tiếp nhận bệnh nhân (PQ07).');
+        }
+
+        $trimmed = trim($rawPayload);
+        $code = preg_match('/SC-[A-Z0-9-]+/i', $trimmed, $matches) === 1
+            ? strtoupper($matches[0])
+            : strtoupper($trimmed);
+
+        if ($code === '') {
+            throw ValidationException::withMessages([
+                'qr_code' => 'Vui lòng quét hoặc nhập mã phiếu hẹn hợp lệ.',
+            ]);
+        }
+
+        $appointment = Appointment::with(['patient', 'doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule'])
+            ->where('appointment_code', $code)
+            ->first();
+
+        if (! $appointment) {
+            throw ValidationException::withMessages([
+                'qr_code' => "Không tìm thấy phiếu hẹn nào khớp với mã \"{$code}\".",
+            ]);
+        }
+
+        if ($appointment->status === Appointment::STATUS_CHECKED_IN) {
+            return [
+                'appointment' => $appointment,
+                'already_checked_in' => true,
+                'message' => "Phiếu hẹn {$appointment->appointment_code} ({$appointment->patient?->name}) đã được tiếp nhận trước đó — Số thứ tự hàng đợi: #{$appointment->queue_number}.",
+            ];
+        }
+
+        $updated = $this->checkIn($actor, $appointment);
+
+        return [
+            'appointment' => $updated,
+            'already_checked_in' => false,
+            'message' => "Quét QR thành công! Đã tiếp nhận {$updated->patient?->name} ({$updated->appointment_code}) — Số thứ tự hàng đợi: #{$updated->queue_number}.",
+        ];
+    }
+
+    /**
      * Đánh dấu vắng mặt (No-show) khi bệnh nhân đến muộn >= 15 phút so với giờ bắt đầu khám (UC_R03, SC04 mục 4):
      * - Chỉ cho phép khi trạng thái là pending và thời gian hiện tại >= start_time + 15 phút.
      * - Chuyển trạng thái sang cancelled với lý do 'Vắng mặt (No-show)'.
@@ -170,7 +219,7 @@ class ReceptionistCheckInService
      */
     public function markNoShow(User $actor, Appointment $appointment): Appointment
     {
-        if (!$actor->isReceptionist()) {
+        if (! $actor->isReceptionist()) {
             throw new AuthorizationException('Chỉ nhân viên Lễ tân mới có quyền đánh dấu vắng mặt.');
         }
 
@@ -187,7 +236,7 @@ class ReceptionistCheckInService
                 ]);
             }
 
-            if (!$lockedAppointment->isNoShowEligible()) {
+            if (! $lockedAppointment->isNoShowEligible()) {
                 throw ValidationException::withMessages([
                     'appointment' => 'Chưa đủ điều kiện đánh dấu vắng mặt. Chỉ được phép đánh dấu vắng mặt khi đã quá giờ bắt đầu khám từ 15 phút trở lên (SC04).',
                 ]);
@@ -219,7 +268,7 @@ class ReceptionistCheckInService
      */
     public function markLeaveContacted(User $actor, Appointment $appointment, ?string $supportNote = null): Appointment
     {
-        if (!$actor->isReceptionist()) {
+        if (! $actor->isReceptionist()) {
             throw new AuthorizationException('Chỉ nhân viên Lễ tân mới có quyền xác nhận đã liên hệ hỗ trợ.');
         }
 
@@ -232,7 +281,7 @@ class ReceptionistCheckInService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (!$lockedAppointment->is_affected_by_leave) {
+            if (! $lockedAppointment->is_affected_by_leave) {
                 throw ValidationException::withMessages([
                     'appointment' => 'Lịch hẹn này không thuộc danh sách bị ảnh hưởng nghỉ đột xuất (LH16).',
                 ]);
