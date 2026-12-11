@@ -1,17 +1,18 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-bold text-2xl text-gray-800 leading-tight flex items-center gap-2">
-                <span class="inline-block p-2 bg-emerald-100 text-emerald-700 rounded-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 class="font-display font-extrabold text-2xl text-emerald-950 leading-tight flex items-center gap-3">
+                <span class="inline-flex items-center justify-center w-11 h-11 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl shadow-sm shadow-emerald-600/20">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
                         </path>
                     </svg>
                 </span>
-                Đăng Ký Đặt Lịch Khám Bệnh Trực Tuyến (Booking Flow)
+                <span>Đăng Ký Đặt Lịch Khám Bệnh Trực Tuyến (Booking Flow)</span>
             </h2>
-            <span class="px-3 py-1 bg-emerald-100 text-emerald-800 text-sm font-semibold rounded-full">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-full self-start sm:self-center">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                 Hồ sơ: Đã xác thực CCCD
             </span>
         </div>
@@ -205,9 +206,9 @@
             }
         }
     }">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             @if ($errors->any())
-                <div class="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 shadow-sm">
+                <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 shadow-sm">
                     <div class="font-bold text-sm mb-1">Không thể hoàn tất đặt lịch:</div>
                     <ul class="list-disc list-inside text-sm space-y-1">
                         @foreach ($errors->all() as $error)
@@ -218,24 +219,71 @@
             @endif
 
             @if (session('error'))
-                <div class="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 shadow-sm text-sm font-medium">
+                <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 shadow-sm text-sm font-medium">
                     {{ session('error') }}
                 </div>
             @endif
-            <!-- Thẻ xác thực bệnh nhân -->
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-gray-100 p-6">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <h3 class="text-xl font-bold text-gray-900">Bệnh nhân: {{ Auth::user()->name }}</h3>
-                        <p class="text-sm text-gray-600 mt-1">
-                            CCCD: <span class="font-mono font-bold text-gray-800">{{ Auth::user()->cccd }}</span> |
-                            Điện thoại: <span class="font-mono text-gray-800">{{ Auth::user()->phone }}</span> |
-                            Ngày sinh: <span class="text-gray-800">{{ Auth::user()->dob?->format('d/m/Y') }}</span>
-                        </p>
+
+            <!-- Thanh Tiến Trình Đặt Lịch Medilab 4 Bước -->
+            <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm p-4 sm:p-5">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                        <span class="w-8 h-8 rounded-full bg-emerald-600 text-white font-display font-bold text-xs flex items-center justify-center shrink-0">1</span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-emerald-950 truncate">AI Triệu Chứng</p>
+                            <p class="text-[11px] text-emerald-700 truncate">Tùy chọn định hướng</p>
+                        </div>
                     </div>
-                    <div
-                        class="inline-flex items-center gap-2 px-3 py-1.5 bg-green-50 text-green-700 rounded-lg border border-green-200 text-sm font-medium">
-                        <svg class="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl border transition"
+                        :class="selectedSpecialtyId ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200/70'">
+                        <span class="w-8 h-8 rounded-full font-display font-bold text-xs flex items-center justify-center shrink-0 transition"
+                            :class="selectedSpecialtyId ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'">2</span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-900 truncate">Khoa &amp; Bác Sĩ</p>
+                            <p class="text-[11px] text-slate-500 truncate" x-text="selectedDoctor ? selectedDoctor.name : 'Chọn người khám'"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl border transition"
+                        :class="selectedScheduleId ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200/70'">
+                        <span class="w-8 h-8 rounded-full font-display font-bold text-xs flex items-center justify-center shrink-0 transition"
+                            :class="selectedScheduleId ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'">3</span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-900 truncate">Ngày &amp; Khung Giờ</p>
+                            <p class="text-[11px] text-slate-500 truncate" x-text="selectedSchedule ? (selectedSchedule.start_time + ' - ' + selectedSchedule.end_time) : 'Chọn lịch trống'"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl border transition"
+                        :class="selectedScheduleId ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 border-slate-200/70'">
+                        <span class="w-8 h-8 rounded-full font-display font-bold text-xs flex items-center justify-center shrink-0"
+                            :class="selectedScheduleId ? 'bg-white text-emerald-700' : 'bg-slate-200 text-slate-600'">4</span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold truncate" :class="selectedScheduleId ? 'text-white' : 'text-slate-900'">Xác Nhận Phiếu</p>
+                            <p class="text-[11px] truncate" :class="selectedScheduleId ? 'text-emerald-100' : 'text-slate-500'">Cấp mã QR tức thì</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thẻ xác thực bệnh nhân -->
+            <div class="bg-white overflow-hidden shadow-sm rounded-2xl border border-slate-200/80 p-5 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex items-start sm:items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 font-display font-extrabold text-lg flex items-center justify-center shrink-0">
+                            {{ mb_substr(Auth::user()->name, 0, 1) }}
+                        </div>
+                        <div>
+                            <h3 class="font-display text-lg font-bold text-slate-900">Bệnh nhân: {{ Auth::user()->name }}</h3>
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-600 mt-1">
+                                <span>CCCD: <strong class="font-mono text-slate-900">{{ Auth::user()->cccd }}</strong></span>
+                                <span class="text-slate-300">|</span>
+                                <span>Điện thoại: <strong class="font-mono text-slate-900">{{ Auth::user()->phone }}</strong></span>
+                                <span class="text-slate-300">|</span>
+                                <span>Ngày sinh: <strong class="text-slate-900">{{ Auth::user()->dob?->format('d/m/Y') }}</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200 text-xs font-bold self-start md:self-center">
+                        <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd"
                                 d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1,1 0 00-1.414-1.414L9 10.586 7.707 9.293a1,1 0 00-1.414 1.414l2 2a1,1 0 001.414 0l4-4z"
                                 clip-rule="evenodd"></path>
@@ -246,157 +294,131 @@
             </div>
 
             <!-- BƯỚC 1: TRỢ LÝ AI PHÂN TÍCH TRIỆU CHỨNG & GỢI Ý CHUYÊN KHOA (T3.1) -->
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-indigo-100">
-                <div
-                    class="bg-gradient-to-r from-indigo-600 to-emerald-600 px-6 py-4 text-white flex items-center justify-between">
-                    <div class="flex items-center gap-3">
-                        <div class="p-2 bg-white/20 rounded-lg">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="bg-white overflow-hidden shadow-sm rounded-2xl border border-emerald-200/80">
+                <div class="bg-gradient-to-r from-emerald-900 via-emerald-700 to-teal-600 px-6 py-4 text-white flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="p-2.5 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20">
+                            <svg class="w-6 h-6 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z">
                                 </path>
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-lg font-bold">Bước 1 (Tùy chọn): Trợ lý AI Phân tích Triệu chứng & Gợi ý
-                                Chuyên khoa</h3>
-                            <p class="text-xs text-indigo-100">Mô tả cảm giác khó chịu của bạn bằng ngôn ngữ tự nhiên để
-                                hệ thống định hướng chuyên khoa phù hợp nhất</p>
+                            <h3 class="font-display text-lg font-bold text-white">Bước 1 (Tùy chọn): Trợ lý AI Phân tích Triệu chứng &amp; Gợi ý Chuyên khoa</h3>
+                            <p class="text-xs text-emerald-100/90 mt-0.5">Mô tả cảm giác khó chịu của bạn bằng ngôn ngữ tự nhiên để hệ thống định hướng chuyên khoa phù hợp nhất</p>
                         </div>
                     </div>
-                    <span
-                        class="hidden sm:inline-block px-2.5 py-1 bg-white/20 text-white text-xs font-semibold rounded-full">
-                        AI & Smart Matcher
+                    <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 border border-white/20 text-emerald-50 text-xs font-semibold rounded-full shrink-0">
+                        AI &amp; Smart Matcher
                     </span>
                 </div>
 
                 <div class="p-6 space-y-4">
                     <div>
-                        <label for="symptoms_text" class="block text-sm font-semibold text-gray-700 mb-1">
+                        <label for="symptoms_text" class="block text-sm font-semibold text-slate-800 mb-1.5">
                             Mô tả triệu chứng hoặc tình trạng sức khỏe của bạn:
                         </label>
                         <textarea id="symptoms_text" x-model="symptomsText" rows="3"
-                            class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+                            class="w-full rounded-xl border-slate-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 text-sm placeholder:text-slate-400"
                             placeholder="Ví dụ: Tôi bị đau họng, ho có đờm và nghẹt mũi từ hôm qua..."></textarea>
                     </div>
 
                     <!-- Các mẫu câu triệu chứng thử nhanh -->
                     <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <span class="text-gray-500 font-medium">Mẫu thử nhanh:</span>
+                        <span class="text-slate-500 font-semibold">Mẫu thử nhanh:</span>
                         <button type="button" @click="fillSample('Tôi bị đau họng, ho có đờm và nghẹt mũi 2 ngày nay')"
-                            class="px-2.5 py-1 bg-gray-100 hover:bg-indigo-50 hover:text-indigo-700 text-gray-700 rounded-full border border-gray-200 transition">
+                            class="px-3 py-1.5 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 text-slate-700 rounded-full border border-slate-200 font-medium transition">
                             Đau họng, ho có đờm, nghẹt mũi
                         </button>
-                        <button type="button"
-                            @click="fillSample('Tôi bị đau bụng âm ỉ, buồn nôn và sốt cao từ hôm qua')"
-                            class="px-2.5 py-1 bg-gray-100 hover:bg-indigo-50 hover:text-indigo-700 text-gray-700 rounded-full border border-gray-200 transition">
+                        <button type="button" @click="fillSample('Tôi bị đau bụng âm ỉ, buồn nôn và sốt cao từ hôm qua')"
+                            class="px-3 py-1.5 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 text-slate-700 rounded-full border border-slate-200 font-medium transition">
                             Đau bụng, buồn nôn, sốt cao
                         </button>
                         <button type="button" @click="fillSample('Da nổi mẩn đỏ, ngứa ngáy khắp người và có mụn nước')"
-                            class="px-2.5 py-1 bg-gray-100 hover:bg-indigo-50 hover:text-indigo-700 text-gray-700 rounded-full border border-gray-200 transition">
+                            class="px-3 py-1.5 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 text-slate-700 rounded-full border border-slate-200 font-medium transition">
                             Nổi mẩn đỏ, ngứa ngáy, mụn nước
                         </button>
-                        <button type="button"
-                            @click="fillSample('Tôi bị đau lưng, nhức mỏi khớp gối và tê bì chân tay')"
-                            class="px-2.5 py-1 bg-gray-100 hover:bg-indigo-50 hover:text-indigo-700 text-gray-700 rounded-full border border-gray-200 transition">
+                        <button type="button" @click="fillSample('Tôi bị đau lưng, nhức mỏi khớp gối và tê bì chân tay')"
+                            class="px-3 py-1.5 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 text-slate-700 rounded-full border border-slate-200 font-medium transition">
                             Đau lưng, mỏi khớp gối, tê bì
                         </button>
                     </div>
 
                     <!-- Thông báo lỗi nếu có -->
                     <template x-if="errorMessage">
-                        <div class="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg"
+                        <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl"
                             x-text="errorMessage"></div>
                     </template>
 
-                    <div
-                        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-100">
-                        <p class="text-xs text-gray-500 italic">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                        <p class="text-xs text-slate-500">
                             * Bạn có thể bấm nút phân tích AI hoặc bỏ qua bước này để tự chọn chuyên khoa bên dưới.
                         </p>
                         <button type="button" @click="analyzeSymptoms()" :disabled="loading"
-                            class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition cursor-pointer">
-                            <svg x-show="!loading" class="w-5 h-5 text-emerald-200" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl shadow-sm shadow-emerald-600/20 transition cursor-pointer">
+                            <svg x-show="!loading" class="w-5 h-5 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
-                            <svg x-show="loading" class="animate-spin h-5 w-5 text-white"
-                                xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                    stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor"
-                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            <svg x-show="loading" class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
                             </svg>
-                            <span
-                                x-text="loading ? 'AI đang phân tích triệu chứng...' : '⚡ Bấm để AI Phân Tích & Gợi Ý Chuyên Khoa'"></span>
+                            <span x-text="loading ? 'AI đang phân tích triệu chứng...' : 'Bấm để AI Phân Tích & Gợi Ý Chuyên Khoa'"></span>
                         </button>
                     </div>
 
                     <!-- KẾT QUẢ PHÂN TÍCH TRIỆU CHỨNG -->
                     <template x-if="analysisResult">
-                        <div class="mt-4 p-5 bg-indigo-50/70 rounded-xl border border-indigo-200 space-y-4">
-                            <div
-                                class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-indigo-100 pb-3">
+                        <div class="mt-4 p-5 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/60 rounded-2xl border border-emerald-200 space-y-4">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-emerald-100 pb-3">
                                 <div>
-                                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Kết quả
-                                        định hướng chuyên khoa</span>
-                                    <h4 class="text-lg font-bold text-gray-900 mt-0.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Kết quả định hướng chuyên khoa</span>
+                                    <h4 class="font-display text-lg font-extrabold text-slate-900 mt-0.5">
                                         Chuyên khoa đề xuất:
                                         <span class="text-emerald-700 underline decoration-emerald-400"
                                             x-text="analysisResult.recommended_specialty.specialty_name"></span>
                                     </h4>
                                 </div>
-                                <span
-                                    class="px-3 py-1 bg-indigo-100 text-indigo-800 text-xs font-semibold rounded-full self-start md:self-center"
+                                <span class="px-3 py-1 bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-full self-start md:self-center"
                                     x-text="analysisResult.analysis_mode === 'ai_llm' ? 'Phân tích bởi AI LLM' : 'Phân tích bởi Smart Matcher'">
                                 </span>
                             </div>
 
-                            <!-- Triệu chứng lâm sàng bóc tách được -->
                             <div>
-                                <p class="text-xs font-semibold text-gray-700 mb-2">Triệu chứng lâm sàng nhận diện được:
-                                </p>
+                                <p class="text-xs font-bold text-slate-700 mb-2">Triệu chứng lâm sàng nhận diện được:</p>
                                 <template x-if="analysisResult.extracted_symptoms.length > 0">
                                     <div class="flex flex-wrap gap-2">
-                                        <template x-for="sym in analysisResult.extracted_symptoms"
-                                            :key="sym.symptom_id">
-                                            <span
-                                                class="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-indigo-800 border border-indigo-200 rounded-full text-xs font-semibold shadow-sm">
-                                                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                                        <template x-for="sym in analysisResult.extracted_symptoms" :key="sym.symptom_id">
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-emerald-800 border border-emerald-200 rounded-full text-xs font-semibold shadow-sm">
+                                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                                                 <span x-text="sym.symptom_name"></span>
-                                                <span class="text-gray-400 font-normal"
-                                                    x-text="'(' + sym.specialty_name + ')'"></span>
+                                                <span class="text-slate-400 font-normal" x-text="'(' + sym.specialty_name + ')'"></span>
                                             </span>
                                         </template>
                                     </div>
                                 </template>
                                 <template x-if="analysisResult.extracted_symptoms.length === 0">
-                                    <p
-                                        class="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">
-                                        Chưa nhận diện được triệu chứng đặc thù trong danh mục 19 triệu chứng chuẩn. Hệ
-                                        thống gợi ý khám sàng lọc tại <strong>Nội tổng quát</strong>.
+                                    <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3.5 py-2.5 rounded-xl">
+                                        Chưa nhận diện được triệu chứng đặc thù trong danh mục 19 triệu chứng chuẩn. Hệ thống gợi ý khám sàng lọc tại <strong>Nội tổng quát</strong>.
                                     </p>
                                 </template>
                             </div>
 
-                            <!-- Lý do gợi ý -->
-                            <p class="text-sm text-gray-700 bg-white p-3 rounded-lg border border-gray-200"
+                            <p class="text-sm text-slate-700 bg-white p-3.5 rounded-xl border border-slate-200/80"
                                 x-text="analysisResult.recommended_specialty.confidence_reason"></p>
 
-                            <!-- Cảnh báo y khoa -->
-                            <p class="text-xs text-gray-500 italic" x-text="analysisResult.disclaimer"></p>
+                            <p class="text-xs text-slate-500 italic" x-text="analysisResult.disclaimer"></p>
 
                             <div class="flex flex-wrap items-center gap-3 pt-1">
                                 <button type="button"
                                     @click="chooseSpecialty(analysisResult.recommended_specialty.specialty_id)"
-                                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition">
-                                    Tiếp tục với chuyên khoa <span
-                                        x-text="analysisResult.recommended_specialty.specialty_name"></span>
+                                    class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                                    Tiếp tục với chuyên khoa <span x-text="analysisResult.recommended_specialty.specialty_name"></span>
                                 </button>
                                 <button type="button"
                                     @click="document.getElementById('step-select-specialty').scrollIntoView({ behavior: 'smooth' })"
-                                    class="px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-semibold rounded-lg transition">
+                                    class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold rounded-xl transition">
                                     Tự chọn chuyên khoa khác
                                 </button>
                             </div>
@@ -406,38 +428,35 @@
             </div>
 
             <!-- BƯỚC 2: CHỌN CHUYÊN KHOA & XEM BÁC SĨ PHỤ TRÁCH -->
-            <div id="step-select-specialty"
-                class="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-gray-100 p-6 space-y-6">
-                <div class="flex items-center justify-between border-b border-gray-100 pb-4">
+            <div id="step-select-specialty" class="bg-white overflow-hidden shadow-sm rounded-2xl border border-slate-200/80 p-6 space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                     <div>
-                        <h3 class="text-lg font-bold text-gray-900">Bước 2: Chọn Chuyên Khoa Khám Bệnh</h3>
-                        <p class="text-sm text-gray-500">Bạn có thể giữ chuyên khoa do AI gợi ý hoặc chủ động bấm chọn
-                            bất kỳ chuyên khoa nào dưới đây</p>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Lựa chọn chuyên môn</span>
+                        <h3 class="font-display text-xl font-bold text-slate-900 mt-0.5">Bước 2: Chọn Chuyên Khoa &amp; Bác Sĩ Phụ Trách</h3>
+                        <p class="text-sm text-slate-500 mt-0.5">Bạn có thể giữ chuyên khoa do AI gợi ý hoặc chủ động bấm chọn bất kỳ chuyên khoa nào dưới đây</p>
                     </div>
                 </div>
 
-                <!-- Danh sách 4 chuyên khoa -->
+                <!-- Danh sách chuyên khoa -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <template x-for="sp in specialties" :key="sp.specialty_id">
-                        <div @click="selectSpecialty(sp.specialty_id)" :class="selectedSpecialtyId === sp.specialty_id
-                                ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-500'
-                                : 'border-gray-200 hover:border-emerald-300 bg-white'"
-                            class="cursor-pointer rounded-xl border p-4 transition flex flex-col justify-between">
+                        <div @click="selectSpecialty(sp.specialty_id)"
+                            :class="selectedSpecialtyId === sp.specialty_id
+                                ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-500 shadow-sm'
+                                : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/20 bg-white'"
+                            class="cursor-pointer rounded-2xl border p-5 transition flex flex-col justify-between">
                             <div>
-                                <div class="flex items-center justify-between mb-2">
-                                    <h4 class="font-bold text-gray-900" x-text="sp.specialty_name"></h4>
+                                <div class="flex items-center justify-between gap-2 mb-2.5">
+                                    <h4 class="font-display font-bold text-slate-900 text-base" x-text="sp.specialty_name"></h4>
                                     <template x-if="selectedSpecialtyId === sp.specialty_id">
-                                        <span
-                                            class="px-2 py-0.5 bg-emerald-600 text-white text-xs font-bold rounded-full">Đang
-                                            chọn</span>
+                                        <span class="px-2.5 py-0.5 bg-emerald-600 text-white text-[11px] font-bold rounded-full shrink-0">Đang chọn</span>
                                     </template>
                                 </div>
-                                <p class="text-xs text-gray-600 line-clamp-2" x-text="sp.description"></p>
+                                <p class="text-xs text-slate-600 leading-relaxed line-clamp-3" x-text="sp.description"></p>
                             </div>
-                            <div
-                                class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-                                <span x-text="sp.doctors.length + ' Bác sĩ phụ trách'"></span>
-                                <span class="text-emerald-600 font-semibold">Chọn khoa &rarr;</span>
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                                <span class="font-medium" x-text="sp.doctors.length + ' Bác sĩ phụ trách'"></span>
+                                <span class="text-emerald-600 font-bold">Chọn khoa &rarr;</span>
                             </div>
                         </div>
                     </template>
@@ -445,38 +464,36 @@
 
                 <!-- Danh sách Bác sĩ thuộc chuyên khoa đang chọn -->
                 <template x-if="selectedSpecialty">
-                    <div class="pt-4 border-t border-gray-100 space-y-4">
-                        <h4 class="font-bold text-gray-800 text-base">
-                            Chọn Bác sĩ chuyên khoa <span class="text-emerald-700"
-                                x-text="selectedSpecialty.specialty_name"></span>:
+                    <div class="pt-5 border-t border-slate-100 space-y-4">
+                        <h4 class="font-display font-bold text-slate-900 text-base">
+                            Chọn Bác sĩ chuyên khoa <span class="text-emerald-700" x-text="selectedSpecialty.specialty_name"></span>:
                         </h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <template x-for="doc in selectedSpecialty.doctors" :key="doc.doctor_id">
-                                <div @click="selectDoctor(doc.doctor_id)" :class="selectedDoctorId === doc.doctor_id
-                                        ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-500'
-                                        : 'border-gray-200 hover:border-emerald-300 bg-gray-50/50'"
-                                    class="cursor-pointer p-4 rounded-xl border transition flex items-start justify-between gap-4">
-                                    <div class="flex-1">
+                                <div @click="selectDoctor(doc.doctor_id)"
+                                    :class="selectedDoctorId === doc.doctor_id
+                                        ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-500 shadow-sm'
+                                        : 'border-slate-200 hover:border-emerald-300 bg-slate-50/50 hover:bg-white'"
+                                    class="cursor-pointer p-5 rounded-2xl border transition flex items-start gap-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-display font-bold text-base flex items-center justify-center shrink-0 shadow-sm">
+                                        BS
+                                    </div>
+                                    <div class="flex-1 min-w-0">
                                         <div class="flex items-center justify-between gap-2 mb-1">
-                                            <span
-                                                class="inline-block px-2 py-0.5 bg-emerald-100 text-emerald-800 text-xs font-semibold rounded"
+                                            <span class="inline-block px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full"
                                                 x-text="doc.degree"></span>
                                             <template x-if="selectedDoctorId === doc.doctor_id">
-                                                <span
-                                                    class="px-2 py-0.5 bg-emerald-600 text-white text-xs font-bold rounded-full">Đã
-                                                    chọn</span>
+                                                <span class="px-2.5 py-0.5 bg-emerald-600 text-white text-xs font-bold rounded-full">Đã chọn</span>
                                             </template>
                                         </div>
-                                        <h5 class="font-bold text-gray-900 text-base" x-text="doc.name"></h5>
-                                        <p class="text-xs text-gray-600 mt-1" x-text="doc.bio"></p>
-                                        <div
-                                            class="mt-2 pt-2 border-t border-gray-200/70 flex items-center justify-between text-xs text-gray-500">
+                                        <h5 class="font-display font-bold text-slate-900 text-base mt-1" x-text="doc.name"></h5>
+                                        <p class="text-xs text-slate-600 mt-1 leading-relaxed" x-text="doc.bio"></p>
+                                        <div class="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-xs text-slate-500">
                                             <span>
-                                                Kinh nghiệm: <strong x-text="doc.experience_years + ' năm'"></strong> |
-                                                Cơ sở: <strong x-text="doc.clinic_name"></strong>
+                                                Kinh nghiệm: <strong class="text-slate-700" x-text="doc.experience_years + ' năm'"></strong> &bull;
+                                                <strong class="text-slate-700" x-text="doc.clinic_name"></strong>
                                             </span>
-                                            <span class="text-emerald-600 font-semibold whitespace-nowrap">Xem lịch
-                                                &rarr;</span>
+                                            <span class="text-emerald-600 font-bold whitespace-nowrap">Xem lịch &rarr;</span>
                                         </div>
                                     </div>
                                 </div>
@@ -488,78 +505,69 @@
 
             <!-- BƯỚC 3: CHỌN NGÀY KHÁM & KHUNG GIỜ TRỐNG -->
             <template x-if="selectedDoctor">
-                <div id="step-select-schedule"
-                    class="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-gray-100 p-6 space-y-6">
-                    <div
-                        class="flex flex-col md:flex-row md:items-center justify-between border-b border-gray-100 pb-4 gap-2">
+                <div id="step-select-schedule" class="bg-white overflow-hidden shadow-sm rounded-2xl border border-slate-200/80 p-6 space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 pb-4 gap-2">
                         <div>
-                            <h3 class="text-lg font-bold text-gray-900">Bước 3: Chọn Ngày Khám & Khung Giờ Trống</h3>
-                            <p class="text-sm text-gray-500">
-                                Bác sĩ phụ trách: <strong class="text-emerald-700"
-                                    x-text="selectedDoctor.degree + ' ' + selectedDoctor.name"></strong>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Lịch làm việc trực tuyến</span>
+                            <h3 class="font-display text-xl font-bold text-slate-900 mt-0.5">Bước 3: Chọn Ngày Khám &amp; Khung Giờ Trống</h3>
+                            <p class="text-sm text-slate-500 mt-0.5">
+                                Bác sĩ phụ trách: <strong class="text-emerald-700" x-text="selectedDoctor.degree + ' ' + selectedDoctor.name"></strong>
                                 (<span x-text="selectedDoctor.clinic_name"></span>)
                             </p>
                         </div>
                     </div>
 
-                    <!-- Thanh chọn ngày (7 ngày tới) -->
-                    <div class="space-y-2">
-                        <label class="block text-sm font-semibold text-gray-700">Chọn ngày khám:</label>
+                    <div class="space-y-2.5">
+                        <label class="block text-sm font-bold text-slate-700">Chọn ngày khám (7 ngày tới):</label>
                         <div class="flex flex-wrap gap-2">
                             <template x-for="d in availableDates" :key="d.value">
-                                <button type="button" @click="selectDate(d.value)" :class="selectedDate === d.value
+                                <button type="button" @click="selectDate(d.value)"
+                                    :class="selectedDate === d.value
                                         ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                                        : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-400'"
-                                    class="px-3.5 py-2 rounded-lg border text-sm font-medium transition"
+                                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40'"
+                                    class="px-4 py-2 rounded-xl border text-sm font-semibold transition"
                                     x-text="d.label">
                                 </button>
                             </template>
                         </div>
                     </div>
 
-                    <!-- Trạng thái tải lịch -->
                     <template x-if="loadingSchedules">
-                        <div class="py-8 text-center text-sm text-gray-500">
+                        <div class="py-10 text-center text-sm font-medium text-emerald-700 bg-emerald-50/40 rounded-2xl border border-emerald-100">
                             Đang kiểm tra khung giờ trống của bác sĩ...
                         </div>
                     </template>
 
-                    <!-- Thông báo lỗi tải lịch -->
                     <template x-if="scheduleError && !loadingSchedules">
-                        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700"
-                            x-text="scheduleError"></div>
+                        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-700" x-text="scheduleError"></div>
                     </template>
 
-                    <!-- Không có lịch trong ngày -->
                     <template x-if="!loadingSchedules && !scheduleError && schedules.length === 0">
-                        <div class="p-6 rounded-xl bg-gray-50 border border-gray-200 text-center text-sm text-gray-600">
+                        <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center text-sm text-slate-600">
                             Bác sĩ chưa mở ca khám trong ngày này. Vui lòng chọn ngày khác.
                         </div>
                     </template>
 
-                    <!-- Danh sách khung giờ -->
                     <template x-if="!loadingSchedules && schedules.length > 0">
                         <div class="space-y-3">
-                            <label class="block text-sm font-semibold text-gray-700">Chọn khung giờ khám:</label>
+                            <label class="block text-sm font-bold text-slate-700">Chọn khung giờ khám (30 phút/ca):</label>
                             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
                                 <template x-for="slot in schedules" :key="slot.schedule_id">
                                     <button type="button" :disabled="!slot.is_bookable"
-                                        @click="slot.is_bookable && (selectedScheduleId = slot.schedule_id)" :class="{
-                                            'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500 text-emerald-900': selectedScheduleId === slot.schedule_id,
-                                            'border-gray-200 bg-white hover:border-emerald-400 text-gray-800': slot.is_bookable && selectedScheduleId !== slot.schedule_id,
-                                            'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-75': !slot.is_bookable
+                                        @click="slot.is_bookable && (selectedScheduleId = slot.schedule_id)"
+                                        :class="{
+                                            'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500 text-emerald-950 shadow-sm': selectedScheduleId === slot.schedule_id,
+                                            'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30 text-slate-800': slot.is_bookable && selectedScheduleId !== slot.schedule_id,
+                                            'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed opacity-75': !slot.is_bookable
                                         }"
-                                        class="p-3 rounded-xl border text-left transition flex flex-col justify-between">
-                                        <div class="font-bold text-sm" x-text="slot.start_time + ' - ' + slot.end_time">
-                                        </div>
+                                        class="p-3.5 rounded-2xl border text-left transition flex flex-col justify-between">
+                                        <div class="font-mono font-bold text-sm" x-text="slot.start_time + ' - ' + slot.end_time"></div>
                                         <div class="mt-1.5 text-xs">
                                             <template x-if="slot.is_bookable">
-                                                <span class="text-emerald-700 font-medium"
-                                                    x-text="'Còn ' + slot.remaining_slots + ' chỗ'"></span>
+                                                <span class="text-emerald-700 font-semibold" x-text="'Còn ' + slot.remaining_slots + ' chỗ'"></span>
                                             </template>
                                             <template x-if="!slot.is_bookable">
-                                                <span class="text-red-500 font-medium"
-                                                    x-text="slot.unavailable_reason || 'Không khả dụng'"></span>
+                                                <span class="text-rose-500 font-medium" x-text="slot.unavailable_reason || 'Không khả dụng'"></span>
                                             </template>
                                         </div>
                                     </button>
@@ -572,37 +580,37 @@
 
             <!-- BƯỚC 4: XÁC NHẬN THÔNG TIN & ĐẶT LỊCH -->
             <template x-if="selectedSchedule">
-                <div id="step-confirm-booking"
-                    class="bg-white overflow-hidden shadow-sm sm:rounded-xl border border-emerald-200 p-6 space-y-5">
-                    <div class="border-b border-gray-100 pb-4">
-                        <h3 class="text-lg font-bold text-gray-900">Bước 4: Xác Nhận Thông Tin & Đặt Lịch Khám</h3>
-                        <p class="text-sm text-gray-500">Vui lòng kiểm tra kỹ thông tin trước khi xác nhận giữ chỗ</p>
+                <div id="step-confirm-booking" class="bg-white overflow-hidden shadow-md rounded-2xl border-2 border-emerald-500/40 p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Hoàn tất giữ chỗ</span>
+                            <h3 class="font-display text-xl font-bold text-slate-900 mt-0.5">Bước 4: Xác Nhận Thông Tin &amp; Đặt Lịch Khám</h3>
+                            <p class="text-sm text-slate-500 mt-0.5">Vui lòng kiểm tra kỹ thông tin trước khi xác nhận giữ chỗ và nhận phiếu hẹn QR</p>
+                        </div>
                     </div>
 
-                    <div
-                        class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-emerald-50/50 border border-emerald-100 rounded-xl p-4 text-sm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/60 border border-emerald-200/80 rounded-2xl p-5 text-sm">
                         <div>
-                            <span class="text-gray-500">Chuyên khoa:</span>
-                            <strong class="text-gray-900 ml-1" x-text="selectedSpecialty?.specialty_name"></strong>
+                            <span class="text-slate-500">Chuyên khoa:</span>
+                            <strong class="text-slate-900 ml-1" x-text="selectedSpecialty?.specialty_name"></strong>
                         </div>
                         <div>
-                            <span class="text-gray-500">Bác sĩ:</span>
-                            <strong class="text-gray-900 ml-1"
-                                x-text="selectedDoctor?.degree + ' ' + selectedDoctor?.name"></strong>
+                            <span class="text-slate-500">Bác sĩ:</span>
+                            <strong class="text-slate-900 ml-1" x-text="selectedDoctor?.degree + ' ' + selectedDoctor?.name"></strong>
                         </div>
                         <div>
-                            <span class="text-gray-500">Cơ sở:</span>
-                            <strong class="text-gray-900 ml-1" x-text="selectedDoctor?.clinic_name"></strong>
+                            <span class="text-slate-500">Cơ sở:</span>
+                            <strong class="text-slate-900 ml-1" x-text="selectedDoctor?.clinic_name"></strong>
                         </div>
                         <div>
-                            <span class="text-gray-500">Thời gian khám:</span>
-                            <strong class="text-emerald-700 ml-1"
+                            <span class="text-slate-500">Thời gian khám:</span>
+                            <strong class="text-emerald-700 font-mono ml-1"
                                 x-text="selectedSchedule.start_time + ' - ' + selectedSchedule.end_time + ' | ' + selectedDateLabel"></strong>
                         </div>
                         <template x-if="symptomsText && symptomsText.trim().length > 0">
-                            <div class="md:col-span-2 pt-2 border-t border-emerald-100">
-                                <span class="text-gray-500">Triệu chứng mô tả:</span>
-                                <span class="text-gray-800 ml-1" x-text="symptomsText"></span>
+                            <div class="md:col-span-2 pt-3 border-t border-emerald-100">
+                                <span class="text-slate-500">Triệu chứng mô tả:</span>
+                                <span class="text-slate-800 ml-1 font-medium" x-text="symptomsText"></span>
                             </div>
                         </template>
                     </div>
@@ -615,14 +623,13 @@
                         <input type="hidden" name="ai_extracted_data"
                             :value="analysisResult ? JSON.stringify(analysisResult) : ''">
 
-                        <p class="text-xs text-gray-500">
-                            Lưu ý: Hệ thống chỉ giữ chỗ cho 1 bệnh nhân trong khung giờ này. Vui lòng đến trước giờ hẹn
-                            15 phút.
+                        <p class="text-xs text-slate-500">
+                            Lưu ý: Hệ thống chỉ giữ chỗ cho 1 bệnh nhân trong khung giờ này. Vui lòng đến trước giờ hẹn 15 phút để quét mã QR Check-in.
                         </p>
 
                         <button type="submit"
-                            class="inline-flex items-center justify-center px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition whitespace-nowrap">
-                            Xác Nhận Đặt Lịch Khám
+                            class="inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm rounded-xl shadow-md shadow-emerald-600/20 transition whitespace-nowrap">
+                            Xác Nhận Đặt Lịch Khám &rarr;
                         </button>
                     </form>
                 </div>

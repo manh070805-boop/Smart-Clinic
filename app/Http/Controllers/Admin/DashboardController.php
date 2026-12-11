@@ -105,7 +105,7 @@ class DashboardController extends Controller
             'period' => $period,
             'periodLabels' => self::PERIOD_LABELS,
             'periodRangeLabel' => $startDate && $endDate
-                ? Carbon::parse($startDate)->format('d/m/Y') . ' – ' . Carbon::parse($endDate)->format('d/m/Y')
+                ? Carbon::parse($startDate)->format('d/m/Y').' – '.Carbon::parse($endDate)->format('d/m/Y')
                 : 'Toàn bộ lịch hẹn trong hệ thống',
             'stats' => [
                 'total_appointments' => $total,
@@ -188,7 +188,7 @@ class DashboardController extends Controller
                         $appointment->appointment_date?->format('d/m/Y') ?? '',
                         substr((string) $appointment->start_time, 0, 5),
                         $statusLabels[$appointment->status] ?? $appointment->status,
-                        $appointment->queue_number ? '#' . $appointment->queue_number : '',
+                        $appointment->queue_number ? '#'.$appointment->queue_number : '',
                         $this->sanitizeCsvCell($appointment->patient?->name),
                         $this->sanitizeCsvCell($appointment->patient?->phone),
                         $this->sanitizeCsvCell($appointment->doctor?->specialty?->specialty_name),
@@ -273,7 +273,7 @@ class DashboardController extends Controller
     {
         $clean = trim((string) $value);
         if ($clean !== '' && in_array($clean[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $clean;
+            return "'".$clean;
         }
 
         return $clean;

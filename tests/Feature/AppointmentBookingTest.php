@@ -251,4 +251,3 @@ class AppointmentBookingTest extends TestCase
             ->assertStatus(403);
     }
 }
-

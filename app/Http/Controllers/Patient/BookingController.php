@@ -123,4 +123,3 @@ class BookingController extends Controller
         ]);
     }
 }
-

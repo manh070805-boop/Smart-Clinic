@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 class="font-bold text-2xl text-gray-800 leading-tight flex items-center gap-2">
-                <span class="inline-block p-2 bg-indigo-100 text-indigo-700 rounded-lg">
+            <h2 class="font-bold text-xl sm:text-2xl text-gray-800 leading-tight flex items-center gap-2.5">
+                <span class="inline-block p-2 bg-emerald-100 text-emerald-700 rounded-xl">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
@@ -11,7 +11,7 @@
                 </span>
                 Không Gian Quản Trị Hệ Thống (Admin Portal)
             </h2>
-            <span class="inline-flex items-center px-3 py-1 bg-purple-100 text-purple-800 text-sm font-semibold rounded-full whitespace-nowrap self-start sm:self-center">
+            <span class="inline-flex items-center px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-semibold rounded-full whitespace-nowrap self-start sm:self-center">
                 Vai trò: Quản trị viên
             </span>
         </div>
@@ -27,19 +27,19 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <a href="{{ route('admin.users.index') }}"
-                        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold rounded-lg shadow-sm transition whitespace-nowrap">
+                        class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition whitespace-nowrap">
                         Tài khoản & Phân quyền
                     </a>
                     <a href="{{ route('admin.catalog.index') }}"
-                        class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg shadow-sm transition whitespace-nowrap">
+                        class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold rounded-xl shadow-xs transition whitespace-nowrap">
                         Quản lý Danh mục
                     </a>
                     <a href="{{ route('admin.schedules.index') }}"
-                        class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg shadow-sm transition whitespace-nowrap">
+                        class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl shadow-xs transition whitespace-nowrap">
                         Lịch trực & Nghỉ đột xuất
                     </a>
                     <a href="{{ route('admin.audit-logs.index') }}"
-                        class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white text-sm font-bold rounded-lg shadow-sm transition whitespace-nowrap">
+                        class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-bold rounded-xl shadow-xs transition whitespace-nowrap">
                         Nhật ký hệ thống
                     </a>
                 </div>
@@ -54,8 +54,8 @@
                             <a href="{{ route('admin.dashboard', ['period' => $key]) }}"
                                 @class([
                                     'px-3.5 py-1.5 rounded-full text-xs font-bold border transition whitespace-nowrap',
-                                    'bg-indigo-600 text-white border-indigo-600 shadow-xs' => $period === $key,
-                                    'bg-gray-50 text-gray-700 border-gray-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200' => $period !== $key,
+                                    'bg-emerald-600 text-white border-emerald-600 shadow-xs' => $period === $key,
+                                    'bg-gray-50 text-gray-700 border-gray-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200' => $period !== $key,
                                 ])>
                                 {{ $label }}
                             </a>

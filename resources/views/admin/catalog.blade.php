@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 class="font-bold text-2xl text-gray-800 leading-tight flex items-center gap-2">
-                <span class="inline-block p-2 bg-indigo-100 text-indigo-700 rounded-lg">
+            <h2 class="font-display font-extrabold text-xl sm:text-2xl text-gray-800 leading-tight flex items-center gap-2.5">
+                <span class="inline-block p-2 bg-emerald-100 text-emerald-700 rounded-xl">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
@@ -12,7 +12,7 @@
                 Quản Lý Danh Mục Y Tế (UC_A02)
             </h2>
             <a href="{{ route('admin.dashboard') }}"
-                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition">
+                class="px-4 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-sm font-semibold rounded-xl transition">
                 &larr; Trang Quản Trị
             </a>
         </div>
@@ -38,25 +38,25 @@
             @endif
 
             <!-- Tabs -->
-            <div class="flex flex-wrap border-b border-gray-200 gap-2">
+            <div class="flex flex-wrap border-b border-slate-200 gap-2">
                 <button type="button" @click="activeTab = 'specialties'"
-                    :class="activeTab === 'specialties' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 bg-gray-50'"
-                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-xl transition">
+                    :class="activeTab === 'specialties' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-gray-500 bg-slate-100/70'"
+                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-2xl transition">
                     Chuyên khoa ({{ $specialties->count() }})
                 </button>
                 <button type="button" @click="activeTab = 'clinics'"
-                    :class="activeTab === 'clinics' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 bg-gray-50'"
-                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-xl transition">
+                    :class="activeTab === 'clinics' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-gray-500 bg-slate-100/70'"
+                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-2xl transition">
                     Phòng khám ({{ $clinics->count() }})
                 </button>
                 <button type="button" @click="activeTab = 'doctors'"
-                    :class="activeTab === 'doctors' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 bg-gray-50'"
-                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-xl transition">
+                    :class="activeTab === 'doctors' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-gray-500 bg-slate-100/70'"
+                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-2xl transition">
                     Bác sĩ ({{ $doctors->count() }})
                 </button>
                 <button type="button" @click="activeTab = 'symptoms'"
-                    :class="activeTab === 'symptoms' ? 'border-indigo-600 text-indigo-700 bg-white' : 'border-transparent text-gray-500 bg-gray-50'"
-                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-xl transition">
+                    :class="activeTab === 'symptoms' ? 'border-emerald-600 text-emerald-700 bg-white' : 'border-transparent text-gray-500 bg-slate-100/70'"
+                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-2xl transition">
                     Triệu chứng AI ({{ $symptoms->count() }})
                 </button>
             </div>
@@ -80,7 +80,7 @@
                                 class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"></textarea>
                         </div>
                         <button type="submit"
-                            class="w-full px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                            class="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
                             + Thêm Chuyên Khoa
                         </button>
                     </form>
@@ -147,7 +147,7 @@
                                 class="w-full rounded-lg border-gray-300 text-sm"></textarea>
                         </div>
                         <button type="submit"
-                            class="w-full px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                            class="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
                             + Thêm Phòng Khám
                         </button>
                     </form>
@@ -184,7 +184,7 @@
                                             <input type="text" name="phone" value="{{ $clinic->phone }}" placeholder="SĐT"
                                                 class="w-full rounded-lg border-gray-300 text-xs">
                                             <div class="flex gap-2">
-                                                <button type="submit" class="px-2.5 py-1 bg-indigo-600 text-white text-xs font-bold rounded">Lưu</button>
+                                                <button type="submit" class="px-2.5 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg">Lưu</button>
                                                 <button type="button" @click="editing = false" class="px-2.5 py-1 bg-gray-100 text-gray-700 text-xs font-bold rounded">Hủy</button>
                                             </div>
                                         </form>
@@ -194,7 +194,7 @@
                                     </td>
                                     <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
                                         <button type="button" @click="editing = !editing"
-                                            class="text-xs font-bold text-indigo-600 hover:underline">Sửa</button>
+                                            class="text-xs font-bold text-emerald-600 hover:underline">Sửa</button>
                                         <form method="POST" action="{{ route('admin.catalog.clinics.destroy', $clinic) }}"
                                             class="inline"
                                             onsubmit="return confirm('Xóa phòng khám {{ $clinic->clinic_name }}?');">
@@ -262,7 +262,7 @@
                             </div>
                         </div>
                         <button type="submit"
-                            class="w-full px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                            class="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
                             + Tạo Hồ Sơ Bác Sĩ
                         </button>
                     </form>
@@ -320,7 +320,7 @@
                             </select>
                         </div>
                         <button type="submit"
-                            class="w-full px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                            class="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
                             + Thêm Triệu Chứng
                         </button>
                     </form>
