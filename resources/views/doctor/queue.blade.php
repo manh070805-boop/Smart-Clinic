@@ -192,7 +192,7 @@
                                             'patient_name' => $appointment->patient?->name,
                                             'patient_dob' => $appointment->patient?->dob?->format('d/m/Y') ?? 'Chưa cập nhật',
                                             'patient_phone' => $appointment->patient?->phone ?? 'Chưa cập nhật',
-                                            'patient_cccd' => $appointment->patient?->cccd ?? 'Chưa cập nhật',
+                                            'patient_cccd' => $appointment->patient?->maskedCccd() ?? 'Chưa cập nhật',
                                             'appointment_time' => ($appointment->appointment_date?->format('d/m/Y') ?? '') . ' — ' . substr((string) $appointment->start_time, 0, 5),
                                             'symptom_description' => $appointment->symptom_description ?: 'Bệnh nhân không khai báo mô tả triệu chứng trước khi đặt lịch.',
                                             'ai_symptoms' => $aiSymptoms,

@@ -92,4 +92,22 @@ class User extends Authenticatable
                ! empty($this->phone) &&
                ! empty($this->cccd);
     }
+
+    /**
+     * Che một phần số CCCD (chỉ hiện 4 số cuối dạng ********1234) để bảo vệ PII trên danh sách tổng.
+     */
+    public function maskedCccd(string $emptyFallback = 'Chưa cập nhật'): string
+    {
+        $raw = trim((string) $this->cccd);
+        if ($raw === '') {
+            return $emptyFallback;
+        }
+
+        $length = strlen($raw);
+        if ($length <= 4) {
+            return str_repeat('*', $length);
+        }
+
+        return str_repeat('*', $length - 4).substr($raw, -4);
+    }
 }

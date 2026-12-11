@@ -14,6 +14,7 @@ class AuditLog extends Model
     /** @var array<string, string> */
     public const ACTION_LABELS = [
         'appointment.booked' => 'Đặt lịch khám',
+        'appointment.walk_in_booked' => 'Đặt lịch vãng lai tại quầy (Walk-in)',
         'appointment.cancelled' => 'Hủy lịch hẹn',
         'appointment.rescheduled' => 'Đổi lịch hẹn',
         'appointment.checked_in' => 'Tiếp nhận (Check-in)',

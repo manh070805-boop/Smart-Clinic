@@ -22,6 +22,7 @@
 
     <div class="py-8" x-data="{
         activeTab: @js($activeTab),
+        walkInModalOpen: @js((bool) old('walk_in_form')),
         qrModalOpen: false,
         qrCodeInput: '',
         qrBusy: false,
@@ -310,7 +311,122 @@
                             <span>Chọn ảnh QR</span>
                             <input type="file" accept="image/*" class="hidden" @change="decodeImageFile($event)">
                         </label>
+
+                        <button type="button" @click="walkInModalOpen = true"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition whitespace-nowrap">
+                            + Đặt lịch vãng lai (Walk-in)
+                        </button>
                     </div>
+                </div>
+            </div>
+
+            <!-- Modal Đặt lịch Vãng lai tại Quầy (Walk-in Booking — Task 16 / SC23) -->
+            <div x-show="walkInModalOpen" style="display: none;"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+                @keydown.escape.window="walkInModalOpen = false">
+                <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
+                    <div class="px-6 py-4 bg-gradient-to-r from-amber-600 to-orange-600 text-white flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-bold text-base">Đặt Lịch Vãng Lai Tại Quầy (Walk-in Booking)</h3>
+                            <p class="text-xs text-amber-100">Nhập CCCD bệnh nhân cũ (tự nhận hồ sơ) hoặc tạo mới nhanh và tùy chọn Check-in cấp STT ngay</p>
+                        </div>
+                        <button type="button" @click="walkInModalOpen = false"
+                            class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">
+                            Đóng ✕
+                        </button>
+                    </div>
+
+                    <form method="POST" action="{{ route('receptionist.walk-in.store') }}" class="p-6 space-y-4 overflow-y-auto">
+                        @csrf
+                        <input type="hidden" name="walk_in_form" value="1">
+
+                        <div>
+                            <label for="walkin_schedule_id" class="block text-xs font-bold uppercase text-slate-600 mb-1">
+                                Khung giờ khám còn trống *
+                            </label>
+                            <select id="walkin_schedule_id" name="schedule_id" required
+                                class="w-full rounded-xl border-slate-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+                                <option value="">-- Chọn bác sĩ &amp; khung giờ trống --</option>
+                                @foreach ($walkInSchedules as $ws)
+                                    <option value="{{ $ws->schedule_id }}" @selected((int) old('schedule_id') === (int) $ws->schedule_id)>
+                                        {{ $ws->work_date?->format('d/m/Y') }} | {{ substr((string) $ws->start_time, 0, 5) }}–{{ substr((string) $ws->end_time, 0, 5) }}
+                                        — {{ $ws->doctor?->user?->name }} ({{ $ws->doctor?->specialty?->specialty_name }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="walkin_cccd" class="block text-xs font-bold uppercase text-slate-600 mb-1">
+                                    Số CCCD (12 chữ số) *
+                                </label>
+                                <input id="walkin_cccd" type="text" name="cccd" value="{{ old('cccd') }}" required
+                                    maxlength="12" placeholder="VD: 038204009999"
+                                    class="w-full rounded-xl border-slate-300 text-sm font-mono focus:border-amber-500 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label for="walkin_name" class="block text-xs font-bold uppercase text-slate-600 mb-1">
+                                    Họ và tên bệnh nhân *
+                                </label>
+                                <input id="walkin_name" type="text" name="name" value="{{ old('name') }}" required
+                                    placeholder="VD: Trần Minh Quân"
+                                    class="w-full rounded-xl border-slate-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label for="walkin_phone" class="block text-xs font-bold uppercase text-slate-600 mb-1">
+                                    Số điện thoại *
+                                </label>
+                                <input id="walkin_phone" type="text" name="phone" value="{{ old('phone') }}" required
+                                    placeholder="VD: 0912345678"
+                                    class="w-full rounded-xl border-slate-300 text-sm font-mono focus:border-amber-500 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label for="walkin_dob" class="block text-xs font-bold uppercase text-slate-600 mb-1">
+                                    Ngày sinh *
+                                </label>
+                                <input id="walkin_dob" type="date" name="dob" value="{{ old('dob') }}" required
+                                    class="w-full rounded-xl border-slate-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="walkin_email" class="block text-xs font-bold uppercase text-slate-600 mb-1">
+                                Email (tùy chọn — bỏ trống nếu khách không có email)
+                            </label>
+                            <input id="walkin_email" type="email" name="email" value="{{ old('email') }}"
+                                placeholder="VD: benhnhan@gmail.com"
+                                class="w-full rounded-xl border-slate-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+                        </div>
+
+                        <div>
+                            <label for="walkin_symptom" class="block text-xs font-bold uppercase text-slate-600 mb-1">
+                                Triệu chứng / Lý do khám sơ bộ
+                            </label>
+                            <textarea id="walkin_symptom" name="symptom_description" rows="2" maxlength="1000"
+                                placeholder="VD: Đau họng, sốt nhẹ từ sáng nay..."
+                                class="w-full rounded-xl border-slate-300 text-sm focus:border-amber-500 focus:ring-amber-500">{{ old('symptom_description') }}</textarea>
+                        </div>
+
+                        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer">
+                            <input type="checkbox" name="check_in_now" value="1" checked
+                                class="rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500">
+                            <span class="text-xs font-semibold text-emerald-900">
+                                Tiếp nhận (Check-in) &amp; cấp số thứ tự hàng đợi ngay lập tức tại quầy
+                            </span>
+                        </label>
+
+                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button type="button" @click="walkInModalOpen = false"
+                                class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+                                Hủy
+                            </button>
+                            <button type="submit"
+                                class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                                ✓ Xác nhận tạo lịch vãng lai
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
 
@@ -548,7 +664,7 @@
                                             <div class="font-bold text-gray-900">{{ $appointment->patient?->name }}</div>
                                             <div class="text-xs text-gray-600 mt-0.5">
                                                 CCCD: <span
-                                                    class="font-mono font-semibold text-gray-800">{{ $appointment->patient?->cccd ?? 'Chưa cập nhật' }}</span>
+                                                    class="font-mono font-semibold text-gray-800">{{ $appointment->patient?->maskedCccd() ?? 'Chưa cập nhật' }}</span>
                                             </div>
                                             <div class="text-xs text-gray-600">
                                                 SĐT: <span
@@ -709,7 +825,7 @@
                                                 ☎ {{ $affected->patient?->phone ?? 'Chưa có SĐT' }}
                                             </div>
                                             <div class="text-xs text-gray-600 font-mono">
-                                                CCCD: {{ $affected->patient?->cccd ?? 'Chưa có CCCD' }}
+                                                CCCD: {{ $affected->patient?->maskedCccd('Chưa có CCCD') ?? 'Chưa có CCCD' }}
                                             </div>
                                         </td>
                                         <td class="px-4 py-4">

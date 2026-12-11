@@ -90,9 +90,14 @@ Route::middleware(['auth', 'role:doctor'])->prefix('doctor')->name('doctor.')->g
 Route::middleware(['auth', 'role:receptionist'])->prefix('receptionist')->name('receptionist.')->group(function () {
     Route::get('/dashboard', [ReceptionistDashboardController::class, 'index'])->name('dashboard');
 
-    // Tiếp nhận (Check-in), cấp số thứ tự, đánh dấu vắng mặt sau 15 phút & theo dõi nghỉ đột xuất (T4.1, UC_R04)
+    // Tiếp nhận (Check-in), cấp số thứ tự, đánh dấu vắng mặt sau 15 phút, đặt lịch vãng lai & theo dõi nghỉ đột xuất (T4.1, UC_R04, Task 16)
     Route::get('/check-in', [CheckInController::class, 'index'])->name('checkin.index');
-    Route::post('/check-in/qr', [CheckInController::class, 'quickQrCheckIn'])->name('checkin.qr');
+    Route::post('/check-in/qr', [CheckInController::class, 'quickQrCheckIn'])
+        ->middleware('throttle:60,1')
+        ->name('checkin.qr');
+    Route::post('/walk-in', [CheckInController::class, 'storeWalkIn'])
+        ->middleware('throttle:30,1')
+        ->name('walk-in.store');
     Route::post('/appointments/{appointment}/check-in', [CheckInController::class, 'checkIn'])->name('appointments.check-in');
     Route::post('/appointments/{appointment}/no-show', [CheckInController::class, 'markNoShow'])->name('appointments.no-show');
     Route::post('/appointments/{appointment}/leave-contacted', [CheckInController::class, 'markLeaveContacted'])->name('appointments.leave-contacted');
@@ -105,14 +110,20 @@ Route::middleware(['auth', 'role:patient'])->prefix('patient')->name('patient.')
     // Quản lý lịch sử đặt lịch, hủy lịch & đổi lịch của Bệnh nhân (T3.3)
     Route::get('/appointments', [AppointmentController::class, 'index'])->name('appointments.index');
     Route::get('/appointments/{appointment}/reschedule-slots', [AppointmentController::class, 'rescheduleSlots'])->name('appointments.reschedule-slots');
-    Route::post('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])->name('appointments.cancel');
-    Route::post('/appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
+    Route::post('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])
+        ->middleware('throttle:20,1')
+        ->name('appointments.cancel');
+    Route::post('/appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])
+        ->middleware('throttle:20,1')
+        ->name('appointments.reschedule');
 
     // Luồng Đặt lịch khám: Bắt buộc hồ sơ phải đủ CCCD, SĐT, Ngày sinh (SC03, LH17)
     Route::middleware('profile.completed')->group(function () {
         Route::get('/booking', [BookingController::class, 'index'])->name('booking');
         Route::get('/booking/schedules', [BookingController::class, 'schedules'])->name('booking.schedules');
-        Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
+        Route::post('/booking', [BookingController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('booking.store');
         Route::get('/appointments/{appointment}/receipt', [BookingController::class, 'receipt'])->name('booking.receipt');
 
         // API Phân tích triệu chứng tự nhiên & Gợi ý chuyên khoa (T3.1)

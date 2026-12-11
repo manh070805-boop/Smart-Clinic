@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Receptionist;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\Schedule;
 use App\Services\ReceptionistCheckInService;
+use App\Services\WalkInBookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +17,8 @@ use Illuminate\View\View;
 class CheckInController extends Controller
 {
     public function __construct(
-        private readonly ReceptionistCheckInService $checkInService
+        private readonly ReceptionistCheckInService $checkInService,
+        private readonly WalkInBookingService $walkInBookingService
     ) {}
 
     /**
@@ -50,12 +53,21 @@ class CheckInController extends Controller
         $affectedAppointments = $this->checkInService->getAffectedByLeaveAppointments($search);
         $summary = $this->checkInService->getDailySummary($selectedDate !== '' ? $selectedDate : Carbon::today()->toDateString());
         $doctors = Doctor::with(['user', 'specialty'])->orderBy('doctor_id')->get();
+        $walkInSchedules = Schedule::with(['doctor.user', 'doctor.specialty', 'clinic'])
+            ->where('status', Schedule::STATUS_AVAILABLE)
+            ->where('is_day_off', false)
+            ->whereDate('work_date', '>=', Carbon::today()->toDateString())
+            ->orderBy('work_date')
+            ->orderBy('start_time')
+            ->limit(60)
+            ->get();
 
         return view('receptionist.check-in', [
             'appointments' => $appointments,
             'affectedAppointments' => $affectedAppointments,
             'summary' => $summary,
             'doctors' => $doctors,
+            'walkInSchedules' => $walkInSchedules,
             'selectedDate' => $selectedDate,
             'search' => $search,
             'selectedStatus' => $selectedStatus,
@@ -100,6 +112,9 @@ class CheckInController extends Controller
 
         $result = $this->checkInService->checkInByQrCode($request->user(), $validated['qr_code']);
         $appointment = $result['appointment'];
+        $appointmentDate = $appointment->appointment_date
+            ? Carbon::parse($appointment->appointment_date)
+            : null;
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -114,7 +129,7 @@ class CheckInController extends Controller
                     'patient_name' => $appointment->patient?->name,
                     'doctor_name' => $appointment->doctor?->user?->name,
                     'specialty_name' => $appointment->doctor?->specialty?->specialty_name,
-                    'appointment_date' => $appointment->appointment_date?->format('d/m/Y'),
+                    'appointment_date' => $appointmentDate?->format('d/m/Y'),
                     'start_time' => substr((string) $appointment->start_time, 0, 5),
                 ],
             ]);
@@ -122,7 +137,7 @@ class CheckInController extends Controller
 
         return redirect()
             ->route('receptionist.checkin.index', [
-                'date' => $appointment->appointment_date?->format('Y-m-d'),
+                'date' => $appointmentDate?->format('Y-m-d'),
                 'search' => $appointment->appointment_code,
             ])
             ->with('success', $result['message']);
@@ -182,5 +197,61 @@ class CheckInController extends Controller
                 'success',
                 "Đã ghi nhận liên hệ hỗ trợ cho phiếu hẹn {$updated->appointment_code} ({$updated->patient?->name})."
             );
+    }
+
+    /**
+     * Đặt lịch vãng lai tại quầy (Walk-in Booking — Task 16 / SC23).
+     */
+    public function storeWalkIn(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'schedule_id' => ['required', 'integer', 'exists:schedules,schedule_id'],
+            'name' => ['required', 'string', 'max:255'],
+            'cccd' => ['required', 'string', 'regex:/^\d{12}$/'],
+            'phone' => ['required', 'string', 'regex:/^0\d{9,10}$/'],
+            'dob' => ['required', 'date', 'before:today'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'symptom_description' => ['nullable', 'string', 'max:1000'],
+            'check_in_now' => ['nullable', 'boolean'],
+        ], [
+            'schedule_id.required' => 'Vui lòng chọn khung giờ khám còn trống.',
+            'name.required' => 'Vui lòng nhập họ tên bệnh nhân.',
+            'cccd.required' => 'Vui lòng nhập số CCCD 12 chữ số.',
+            'cccd.regex' => 'Số CCCD phải gồm đúng 12 chữ số.',
+            'phone.required' => 'Vui lòng nhập số điện thoại liên hệ.',
+            'phone.regex' => 'Số điện thoại không đúng định dạng Việt Nam (10–11 số, bắt đầu bằng 0).',
+            'dob.required' => 'Vui lòng nhập ngày sinh của bệnh nhân.',
+            'dob.before' => 'Ngày sinh phải nhỏ hơn ngày hiện tại.',
+        ]);
+
+        $validated['check_in_now'] = $request->boolean('check_in_now', true);
+
+        $result = $this->walkInBookingService->createWalkIn($request->user(), $validated);
+        $appointment = $result['appointment'];
+        $appointmentDate = $appointment->appointment_date
+            ? Carbon::parse($appointment->appointment_date)
+            : null;
+
+        $statusNotice = $appointment->queue_number
+            ? "Đã tiếp nhận ngay — STT #{$appointment->queue_number}"
+            : 'Trạng thái Chờ tiếp nhận';
+
+        $message = "Đã tạo lịch vãng lai {$appointment->appointment_code} cho {$appointment->patient?->name} ({$statusNotice}).";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'is_new_patient' => $result['is_new_patient'],
+                'data' => $appointment,
+            ], 201);
+        }
+
+        return redirect()
+            ->route('receptionist.checkin.index', [
+                'date' => $appointmentDate?->format('Y-m-d'),
+                'search' => $appointment->appointment_code,
+            ])
+            ->with('success', $message);
     }
 }

@@ -172,12 +172,12 @@
 
 ### 🧪 PHASE 5: Kiểm thử Tự động (Automated Testing) & Nghiệm thu Đồ án
 
-#### [ ] `T5.1` — Viết Feature Tests cho Phân quyền RBAC (`PQ01` – `PQ07`)
+#### [x] `T5.1` — Viết Feature Tests cho Phân quyền RBAC (`PQ01` – `PQ07`)
 - **Mục tiêu:** Chứng minh bằng тест tự động rằng mọi giới hạn phân quyền trong [`docs/permissions.md`](docs/permissions.md) đều được bảo vệ ở tầng Server.
 - **File tác động:** `tests/Feature/PermissionsTest.php`
   - Kiểm tra đầy đủ các kịch bản `PQ01` đến `PQ07` (Bệnh nhân A không xem/sửa/hủy được lịch của Bệnh nhân B; Bác sĩ A không cập nhật được lượt khám của Bác sĩ B; Lễ tân không thể bấm hoàn tất khám thay Bác sĩ).
 
-#### [ ] `T5.2` — Viết Feature Tests cho Quy tắc Lịch hẹn & Trạng thái (`LH01` – `LH17` & `SC04`)
+#### [x] `T5.2` — Viết Feature Tests cho Quy tắc Lịch hẹn & Trạng thái (`LH01` – `LH17` & `SC04`)
 - **Mục tiêu:** Đảm bảo toàn bộ quy tắc đặt, hủy, đổi lịch và chuyển trạng thái trong [`docs/appointment-rules.md`](docs/appointment-rules.md) & [`docs/appointment-statuses.md`](docs/appointment-statuses.md) vượt qua kiểm thử.
 - **File tác động:** `tests/Feature/AppointmentRulesTest.php`
   - Test đặt lịch thiếu CCCD bị chặn (`LH17`).
@@ -215,7 +215,7 @@
   - `tests/Feature/Task14PublicLandingTest.php`.
 - **Tiêu chí hoàn thành (DoD):** Khách chưa đăng nhập tra cứu được dữ liệu thật từ DB (chuyên khoa, bác sĩ, slot trống) mà không lộ thông tin bệnh nhân; bấm đặt lịch chuyển hướng đúng về màn hình đăng nhập/đặt lịch; test PASS 100%.
 
-#### [ ] `Task 15` — Hồ sơ Bệnh sử (Lịch sử Khám của Bệnh nhân trên Màn hình Bác sĩ)
+#### [x] `Task 15` — Hồ sơ Bệnh sử (Lịch sử Khám của Bệnh nhân trên Màn hình Bác sĩ)
 - **Mục tiêu:** Cho phép bác sĩ xem nhanh lịch sử các lần khám đã hoàn tất (`Completed`) trước đó của bệnh nhân (triệu chứng đã khai báo, bác sĩ phụ trách, ngày khám, `examination_note`) ngay trên giao diện hàng đợi khám.
 - **File tác động dự kiến:**
   - Mở rộng [`app/Services/DoctorExaminationService.php`](app/Services/DoctorExaminationService.php): Truy vấn lịch sử khám `completed` theo `patient_id` kèm kiểm tra quyền chặt chẽ (chỉ bác sĩ đang được phân công khám bệnh nhân đó mới được xem).
@@ -224,7 +224,7 @@
   - `tests/Feature/Task15DoctorPatientHistoryTest.php`.
 - **Tiêu chí hoàn thành (DoD):** Bác sĩ xem được đúng bệnh sử của bệnh nhân thuộc ca mình; bác sĩ khác truy cập trái phép bị chặn với mã `403`; test PASS 100%.
 
-#### [ ] `Task 16` — Đặt lịch Vãng lai tại Quầy (Walk-in Booking cho Lễ tân)
+#### [x] `Task 16` — Đặt lịch Vãng lai tại Quầy (Walk-in Booking cho Lễ tân)
 - **Mục tiêu:** Hỗ trợ Lễ tân tiếp nhận và tạo lịch khám nhanh cho bệnh nhân đến trực tiếp tại phòng khám (chưa đặt online), tìm hồ sơ nhanh theo CCCD/SĐT hoặc tạo nhanh tài khoản bệnh nhân mới và tùy chọn check-in ngay tại quầy.
 - **File tác động dự kiến:**
   - Mở rộng [`app/Services/ReceptionistCheckInService.php`](app/Services/ReceptionistCheckInService.php) (hoặc tạo `WalkInBookingService.php`) sử dụng `DB::transaction()` + `lockForUpdate()` chống trùng khung giờ, hỗ trợ cấp luôn `queue_number` nếu check-in ngay và ghi `AuditLog`.
@@ -250,11 +250,11 @@
 | **T4.1** | Phân hệ Lễ tân: Tiếp nhận (`Checked-in`) & Đánh dấu Vắng mặt sau 15p | Phase 4 | 🟠 Cao | ✅ Hoàn thành |
 | **T4.2** | Phân hệ Bác sĩ: Hàng đợi khám & Cập nhật `In Progress` -> `Completed` | Phase 4 | 🟠 Cao | ✅ Hoàn thành |
 | **T4.3** | Phân hệ Admin: Quản lý danh mục, lịch làm việc & Nghỉ đột xuất (`LH16`) | Phase 4 | 🟡 Trung bình | ✅ Hoàn thành |
-| **T5.1** | Feature Tests Phân quyền RBAC (`PQ01`–`PQ07`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
-| **T5.2** | Feature Tests Quy tắc Lịch hẹn & Trạng thái (`LH01`–`LH17`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
+| **T5.1** | Feature Tests Phân quyền RBAC (`PQ01`–`PQ13`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ✅ Hoàn thành |
+| **T5.2** | Feature Tests Quy tắc Lịch hẹn & Trạng thái (`LH01`–`LH17`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ✅ Hoàn thành |
 | **T5.3** | Format code (`Pint`), Kiểm thử toàn trình & Kịch bản Demo bảo vệ đồ án | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
 | **Task 13** | Hệ thống Thông báo Tự động (In-app Notifications & Email) | Phase 6 | 🟠 Cao | ✅ Hoàn thành |
 | **Task 14** | Trang chủ Công khai & Tra cứu Chuyên khoa / Bác sĩ / Lịch trống | Phase 6 | 🟡 Trung bình | ✅ Hoàn thành |
-| **Task 15** | Hồ sơ Bệnh sử (Lịch sử Khám của Bệnh nhân trên Màn hình Bác sĩ) | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
-| **Task 16** | Đặt lịch Vãng lai tại Quầy (Walk-in Booking cho Lễ tân) | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
+| **Task 15** | Hồ sơ Bệnh sử (Lịch sử Khám của Bệnh nhân trên Màn hình Bác sĩ) | Phase 6 | 🟡 Trung bình | ✅ Hoàn thành |
+| **Task 16** | Đặt lịch Vãng lai tại Quầy (Walk-in Booking cho Lễ tân) | Phase 6 | 🟡 Trung bình | ✅ Hoàn thành |
 
