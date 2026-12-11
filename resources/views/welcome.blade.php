@@ -1,50 +1,18 @@
 @php
-    $specialties = collect();
-    $doctors = collect();
-    $clinicName = 'Smart Clinic Vinh';
-    $clinicAddress = 'Số 182 Lê Duẩn, TP. Vinh, Nghệ An';
-    $statsData = [
-        'doctors' => 5,
-        'specialties' => 4,
-        'symptoms' => 19,
-        'slots' => 420,
+    $clinicName = $clinicName ?? 'Smart Clinic Vinh';
+    $clinicAddress = $clinicAddress ?? 'Số 182 Lê Duẩn, TP. Vinh, Nghệ An';
+    $clinicPhone = $clinicPhone ?? '1900 6868';
+    $specialties = $specialties ?? collect();
+    $doctors = $doctors ?? collect();
+    $availableDates = $availableDates ?? collect();
+    $initialSlots = $initialSlots ?? collect();
+    $defaultDate = $defaultDate ?? '';
+    $statsData = $statsData ?? [
+        'doctors' => $doctors->count(),
+        'specialties' => $specialties->count(),
+        'symptoms' => 0,
+        'slots' => $initialSlots->count(),
     ];
-
-    try {
-        if (\Illuminate\Support\Facades\Schema::hasTable('specialties')) {
-            $specialties = \App\Models\Specialty::with('symptoms')->orderBy('specialty_id')->get();
-            if ($specialties->isNotEmpty()) {
-                $statsData['specialties'] = $specialties->count();
-            }
-        }
-        if (\Illuminate\Support\Facades\Schema::hasTable('doctors')) {
-            $doctors = \App\Models\Doctor::with(['user', 'specialty', 'clinic'])->orderBy('doctor_id')->take(6)->get();
-            if ($doctors->isNotEmpty()) {
-                $statsData['doctors'] = \App\Models\Doctor::count();
-            }
-        }
-        if (\Illuminate\Support\Facades\Schema::hasTable('symptoms')) {
-            $symptomCount = \App\Models\Symptom::count();
-            if ($symptomCount > 0) {
-                $statsData['symptoms'] = $symptomCount;
-            }
-        }
-        if (\Illuminate\Support\Facades\Schema::hasTable('schedules')) {
-            $slotCount = \App\Models\Schedule::where('is_day_off', false)->count();
-            if ($slotCount > 0) {
-                $statsData['slots'] = $slotCount;
-            }
-        }
-        if (\Illuminate\Support\Facades\Schema::hasTable('clinics')) {
-            $firstClinic = \App\Models\Clinic::first();
-            if ($firstClinic) {
-                $clinicName = $firstClinic->clinic_name;
-                $clinicAddress = $firstClinic->address ?: $clinicAddress;
-            }
-        }
-    } catch (\Throwable $e) {
-        // Fallback an toàn khi chạy test chưa migrate
-    }
 
     if ($specialties->isEmpty()) {
         $specialties = collect([
@@ -77,10 +45,10 @@
 
     if ($doctors->isEmpty()) {
         $doctors = collect([
-            (object) ['name' => 'BS.CKI Nguyễn Văn A', 'specialty' => 'Nội tổng quát', 'clinic' => $clinicName, 'bio' => 'Hơn 12 năm kinh nghiệm chẩn đoán nội khoa tổng quát và tầm soát bệnh lý mạn tính.'],
-            (object) ['name' => 'ThS.BS Trần Thị B', 'specialty' => 'Tai Mũi Họng', 'clinic' => $clinicName, 'bio' => 'Chuyên gia nội soi Tai Mũi Họng ít xâm lấn, tận tâm trong điều trị bệnh lý hô hấp trên.'],
-            (object) ['name' => 'BS.CKI Lê Văn C', 'specialty' => 'Da liễu', 'clinic' => $clinicName, 'bio' => 'Chuyên sâu điều trị viêm da dị ứng, bệnh lý da miễn dịch và phác đồ cá nhân hóa.'],
-            (object) ['name' => 'BS.CKI Phạm Thị D', 'specialty' => 'Cơ xương khớp', 'clinic' => $clinicName, 'bio' => 'Kinh nghiệm dày dặn trong điều trị thoái hóa cột sống, đau thần kinh tọa và khớp gối.'],
+            (object) ['doctor_id' => 0, 'specialty_id' => 1, 'name' => 'BS.CKI Nguyễn Văn A', 'specialty' => 'Nội tổng quát', 'clinic' => $clinicName, 'bio' => 'Hơn 12 năm kinh nghiệm chẩn đoán nội khoa tổng quát và tầm soát bệnh lý mạn tính.'],
+            (object) ['doctor_id' => 0, 'specialty_id' => 2, 'name' => 'ThS.BS Trần Thị B', 'specialty' => 'Tai Mũi Họng', 'clinic' => $clinicName, 'bio' => 'Chuyên gia nội soi Tai Mũi Họng ít xâm lấn, tận tâm trong điều trị bệnh lý hô hấp trên.'],
+            (object) ['doctor_id' => 0, 'specialty_id' => 3, 'name' => 'BS.CKI Lê Văn C', 'specialty' => 'Da liễu', 'clinic' => $clinicName, 'bio' => 'Chuyên sâu điều trị viêm da dị ứng, bệnh lý da miễn dịch và phác đồ cá nhân hóa.'],
+            (object) ['doctor_id' => 0, 'specialty_id' => 4, 'name' => 'BS.CKI Phạm Thị D', 'specialty' => 'Cơ xương khớp', 'clinic' => $clinicName, 'bio' => 'Kinh nghiệm dày dặn trong điều trị thoái hóa cột sống, đau thần kinh tọa và khớp gối.'],
         ]);
     }
 
@@ -323,6 +291,7 @@
                         <li><a href="#services">Tiện ích số</a></li>
                         <li><a href="#departments">Chuyên khoa</a></li>
                         <li><a href="#doctors">Bác sĩ</a></li>
+                        <li><a href="#public-schedules">Lịch trống</a></li>
                         <li><a href="#faq">Hỏi đáp</a></li>
                         <li><a href="#contact">Liên hệ</a></li>
                     </ul>
@@ -666,14 +635,128 @@
                                         <span class="badge rounded-pill text-bg-success-subtle text-success border border-success-subtle px-3 py-2">
                                             <i class="bi bi-circle-fill me-1" style="font-size: 7px;"></i> Đang nhận lịch trực tuyến
                                         </span>
-                                        <a href="{{ $bookingUrl }}" class="fw-semibold small" style="color: #059669;">
-                                            Chọn lịch khám <i class="bi bi-arrow-right"></i>
+                                         <a href="{{ ($doc->doctor_id ?? 0) > 0 ? '#public-schedules' : $bookingUrl }}"
+                                            @if (($doc->doctor_id ?? 0) > 0)
+                                                onclick="window.scFilterPublicByDoctor && window.scFilterPublicByDoctor({{ (int) $doc->doctor_id }}, {{ (int) ($doc->specialty_id ?? 0) }})"
+                                            @endif
+                                            class="fw-semibold small" style="color: #059669;">
+                                            Xem lịch trống <i class="bi bi-arrow-right"></i>
                                         </a>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     @endforeach
+                </div>
+            </div>
+        </section>
+
+        <!-- Public Available Schedules Finder Section (Task 14 / SC22) -->
+        <section id="public-schedules" class="section light-background">
+            <div class="container section-title" data-aos="fade-up">
+                <h2>Tra Cứu Lịch Trống Công Khai</h2>
+                <p>Xem ngay các khung giờ khám còn trống theo chuyên khoa, bác sĩ và ngày khám trước khi đăng nhập đặt lịch</p>
+            </div>
+
+            <div class="container" data-aos="fade-up" data-aos-delay="100">
+                <div class="bg-white rounded-4 shadow-sm border border-success-subtle p-4 mb-4">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label for="publicSpecialtyFilter" class="form-label small fw-bold text-uppercase text-secondary mb-1">Chuyên khoa</label>
+                            <select id="publicSpecialtyFilter" class="form-select rounded-3">
+                                <option value="">Tất cả chuyên khoa</option>
+                                @foreach ($specialties as $spec)
+                                    <option value="{{ $spec->specialty_id }}">{{ $spec->specialty_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="publicDoctorFilter" class="form-label small fw-bold text-uppercase text-secondary mb-1">Bác sĩ phụ trách</label>
+                            <select id="publicDoctorFilter" class="form-select rounded-3">
+                                <option value="">Tất cả bác sĩ</option>
+                                @foreach ($doctors as $doc)
+                                    @if (($doc->doctor_id ?? 0) > 0)
+                                        @php
+                                            $optDocName = isset($doc->user) ? $doc->user->name : ($doc->name ?? 'Bác sĩ');
+                                            $optDocSpec = isset($doc->specialty) && is_object($doc->specialty) ? $doc->specialty->specialty_name : '';
+                                        @endphp
+                                        <option value="{{ $doc->doctor_id }}" data-specialty="{{ $doc->specialty_id }}">
+                                            {{ $doc->degree ? $doc->degree.' ' : '' }}{{ $optDocName }}{{ $optDocSpec ? ' ('.$optDocSpec.')' : '' }}
+                                        </option>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label for="publicDateFilter" class="form-label small fw-bold text-uppercase text-secondary mb-1">Ngày khám</label>
+                            <select id="publicDateFilter" class="form-select rounded-3">
+                                <option value="">Tất cả ngày tới</option>
+                                @foreach ($availableDates as $d)
+                                    <option value="{{ $d['value'] }}" @selected($defaultDate === $d['value'])>{{ $d['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-md-2 d-grid">
+                            <button type="button" id="publicScheduleSearchBtn" class="btn btn-success rounded-3 fw-semibold py-2" style="background-color: #059669; border-color: #059669;">
+                                <i class="bi bi-search me-1"></i> Tra cứu
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <span id="publicScheduleCount" class="small fw-semibold text-secondary">
+                        Hiển thị {{ $initialSlots->count() }} khung giờ còn trống
+                    </span>
+                    <a href="{{ $bookingUrl }}" class="small fw-bold" style="color: #059669;">
+                        @auth
+                            Đi tới trang Đặt lịch ngay &rarr;
+                        @else
+                            Đăng nhập để giữ chỗ ngay &rarr;
+                        @endauth
+                    </a>
+                </div>
+
+                <div id="publicSchedulesGrid" class="row g-3">
+                    @forelse ($initialSlots as $slot)
+                        <div class="col-lg-4 col-md-6">
+                            <div class="bg-white rounded-4 p-3 border border-success-subtle shadow-sm h-100 d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                        <span class="badge rounded-pill px-3 py-2 fw-bold" style="background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
+                                            <i class="bi bi-clock me-1"></i>{{ $slot['start_time'] }} – {{ $slot['end_time'] }}
+                                        </span>
+                                        <span class="small fw-semibold text-muted">
+                                            <i class="bi bi-calendar3 me-1"></i>{{ $slot['work_date_label'] }}
+                                        </span>
+                                    </div>
+                                    <h6 class="fw-bold mb-1" style="color: #064e3b;">
+                                        {{ $slot['doctor_degree'] ? $slot['doctor_degree'].' ' : '' }}{{ $slot['doctor_name'] }}
+                                    </h6>
+                                    <p class="small text-secondary mb-2">
+                                        Chuyên khoa <strong>{{ $slot['specialty_name'] }}</strong> &bull; {{ $slot['clinic_name'] }}
+                                    </p>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                                    <span class="small fw-semibold text-success">
+                                        Còn {{ $slot['remaining_slots'] }}/{{ $slot['max_patients'] }} chỗ
+                                    </span>
+                                    <a href="{{ $bookingUrl }}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
+                                        Đặt lịch ngay &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="col-12">
+                            <div class="bg-white rounded-4 p-4 text-center border border-dashed text-secondary">
+                                Hiện chưa có khung giờ trống nào trong khoảng thời gian đã chọn. Vui lòng chọn ngày hoặc chuyên khoa khác.
+                            </div>
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </section>
@@ -888,6 +971,120 @@
     <script src="{{ asset('medilab/vendor/purecounter/purecounter_vanilla.js') }}"></script>
     <script src="{{ asset('medilab/vendor/swiper/swiper-bundle.min.js') }}"></script>
     <script src="{{ asset('medilab/js/main.js') }}"></script>
+
+    <script>
+        (function () {
+            const endpoint = @json(route('public.schedules'));
+            const bookingUrl = @json($bookingUrl);
+            const specialtyEl = document.getElementById('publicSpecialtyFilter');
+            const doctorEl = document.getElementById('publicDoctorFilter');
+            const dateEl = document.getElementById('publicDateFilter');
+            const searchBtn = document.getElementById('publicScheduleSearchBtn');
+            const gridEl = document.getElementById('publicSchedulesGrid');
+            const countEl = document.getElementById('publicScheduleCount');
+
+            if (!specialtyEl || !doctorEl || !dateEl || !gridEl) return;
+
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function syncDoctorOptions() {
+                const selectedSpec = specialtyEl.value;
+                Array.from(doctorEl.options).forEach((opt) => {
+                    if (!opt.value) return;
+                    const match = !selectedSpec || opt.dataset.specialty === selectedSpec;
+                    opt.hidden = !match;
+                    if (!match && opt.selected) {
+                        doctorEl.value = '';
+                    }
+                });
+            }
+
+            async function loadPublicSchedules() {
+                const params = new URLSearchParams();
+                if (specialtyEl.value) params.set('specialty_id', specialtyEl.value);
+                if (doctorEl.value) params.set('doctor_id', doctorEl.value);
+                if (dateEl.value) params.set('work_date', dateEl.value);
+
+                countEl.textContent = 'Đang tải danh sách khung giờ trống...';
+
+                try {
+                    const response = await fetch(`${endpoint}?${params.toString()}`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const payload = await response.json().catch(() => ({}));
+                    if (!response.ok || !payload.success) {
+                        countEl.textContent = 'Không thể tải lịch trống lúc này. Vui lòng thử lại.';
+                        return;
+                    }
+
+                    const items = payload.data || [];
+                    countEl.textContent = `Hiển thị ${items.length} khung giờ còn trống`;
+
+                    if (items.length === 0) {
+                        gridEl.innerHTML = '<div class="col-12"><div class="bg-white rounded-4 p-4 text-center border text-secondary">Không có khung giờ trống phù hợp với bộ lọc hiện tại. Vui lòng thử chọn ngày hoặc chuyên khoa khác.</div></div>';
+                        return;
+                    }
+
+                    gridEl.innerHTML = items.map((slot) => {
+                        const doctorTitle = `${slot.doctor_degree ? slot.doctor_degree + ' ' : ''}${slot.doctor_name}`;
+                        return `
+                            <div class="col-lg-4 col-md-6">
+                                <div class="bg-white rounded-4 p-3 border border-success-subtle shadow-sm h-100 d-flex flex-column justify-content-between">
+                                    <div>
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                            <span class="badge rounded-pill px-3 py-2 fw-bold" style="background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
+                                                <i class="bi bi-clock me-1"></i>${escapeHtml(slot.start_time)} – ${escapeHtml(slot.end_time)}
+                                            </span>
+                                            <span class="small fw-semibold text-muted">
+                                                <i class="bi bi-calendar3 me-1"></i>${escapeHtml(slot.work_date_label)}
+                                            </span>
+                                        </div>
+                                        <h6 class="fw-bold mb-1" style="color: #064e3b;">${escapeHtml(doctorTitle)}</h6>
+                                        <p class="small text-secondary mb-2">
+                                            Chuyên khoa <strong>${escapeHtml(slot.specialty_name)}</strong> &bull; ${escapeHtml(slot.clinic_name)}
+                                        </p>
+                                    </div>
+                                    <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                                        <span class="small fw-semibold text-success">Còn ${escapeHtml(slot.remaining_slots)}/${escapeHtml(slot.max_patients)} chỗ</span>
+                                        <a href="${escapeHtml(bookingUrl)}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
+                                            Đặt lịch ngay &rarr;
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } catch (e) {
+                    countEl.textContent = 'Lỗi kết nối khi tra cứu lịch trống. Vui lòng thử lại.';
+                }
+            }
+
+            specialtyEl.addEventListener('change', () => {
+                syncDoctorOptions();
+                loadPublicSchedules();
+            });
+            doctorEl.addEventListener('change', loadPublicSchedules);
+            dateEl.addEventListener('change', loadPublicSchedules);
+            searchBtn?.addEventListener('click', loadPublicSchedules);
+
+            window.scFilterPublicByDoctor = function (doctorId, specialtyId) {
+                if (specialtyId) {
+                    specialtyEl.value = String(specialtyId);
+                    syncDoctorOptions();
+                }
+                doctorEl.value = String(doctorId);
+                dateEl.value = '';
+                loadPublicSchedules();
+            };
+        })();
+    </script>
 
 </body>
 </html>
