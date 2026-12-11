@@ -1,19 +1,19 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 class="font-bold text-2xl text-gray-800 leading-tight flex items-center gap-2">
-                <span class="inline-block p-2 bg-amber-100 text-amber-700 rounded-lg">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h2 class="font-display font-extrabold text-xl sm:text-2xl text-gray-800 leading-tight flex items-center gap-3">
+                <span class="inline-flex items-center justify-center w-10 h-10 bg-emerald-100 text-emerald-700 rounded-xl">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
                         </path>
                     </svg>
                 </span>
-                Quầy Tiếp Nhận & Điểm Danh Bệnh Nhân
+                Quầy Tiếp Nhận &amp; Điểm Danh Bệnh Nhân
             </h2>
             <div class="flex items-center gap-2">
                 <a href="{{ route('receptionist.dashboard') }}"
-                    class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition">
+                    class="px-4 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-sm font-semibold rounded-xl transition">
                     &larr; Bàn Lễ Tân
                 </a>
             </div>
@@ -233,32 +233,32 @@
 
             <!-- Thống kê nhanh trong ngày -->
             <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Tổng lịch hẹn</p>
-                    <p class="text-2xl font-extrabold text-gray-900 mt-1">{{ $summary['total'] }}</p>
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-slate-200/80">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tổng lịch hẹn</p>
+                    <p class="font-display text-2xl font-extrabold text-gray-900 mt-1">{{ $summary['total'] }}</p>
                 </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-amber-100">
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-amber-200/80">
                     <p class="text-xs font-bold uppercase tracking-wider text-amber-600">Chờ tiếp nhận</p>
-                    <p class="text-2xl font-extrabold text-amber-700 mt-1">{{ $summary['pending'] }}</p>
+                    <p class="font-display text-2xl font-extrabold text-amber-700 mt-1">{{ $summary['pending'] }}</p>
                 </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-indigo-100">
-                    <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Đã Check-in</p>
-                    <p class="text-2xl font-extrabold text-indigo-700 mt-1">{{ $summary['checked_in'] }}</p>
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-sky-200/80">
+                    <p class="text-xs font-bold uppercase tracking-wider text-sky-600">Đã Check-in</p>
+                    <p class="font-display text-2xl font-extrabold text-sky-700 mt-1">{{ $summary['checked_in'] }}</p>
                 </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-emerald-200/80">
                     <p class="text-xs font-bold uppercase tracking-wider text-emerald-600">Đang / Đã khám</p>
-                    <p class="text-2xl font-extrabold text-emerald-700 mt-1">
+                    <p class="font-display text-2xl font-extrabold text-emerald-700 mt-1">
                         {{ $summary['in_progress'] + $summary['completed'] }}
                     </p>
                 </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-rose-100">
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-rose-200/80">
                     <p class="text-xs font-bold uppercase tracking-wider text-rose-600">Đã hủy / Vắng</p>
-                    <p class="text-2xl font-extrabold text-rose-700 mt-1">{{ $summary['cancelled'] }}</p>
+                    <p class="font-display text-2xl font-extrabold text-rose-700 mt-1">{{ $summary['cancelled'] }}</p>
                 </div>
                 <button type="button" @click="activeTab = 'affected'"
-                    class="text-left bg-amber-50 hover:bg-amber-100 p-4 rounded-xl shadow-sm border border-amber-200 transition">
+                    class="text-left bg-amber-50 hover:bg-amber-100 p-4 rounded-2xl shadow-theme-xs border border-amber-200 transition">
                     <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Ca nghỉ đột xuất</p>
-                    <p class="text-2xl font-extrabold text-amber-900 mt-1 flex items-center justify-between">
+                    <p class="font-display text-2xl font-extrabold text-amber-900 mt-1 flex items-center justify-between">
                         <span>{{ $affectedAppointments->count() }}</span>
                         <span class="text-xs font-semibold underline">Xem &rarr;</span>
                     </p>
@@ -266,14 +266,14 @@
             </div>
 
             <!-- Khối Quét QR Tiếp Nhận Nhanh 1 bước tại quầy (Cách 2 song song thủ công — UC_R02) -->
-            <div class="bg-gradient-to-r from-indigo-50 via-white to-emerald-50 p-5 rounded-xl shadow-sm border border-indigo-200/80">
+            <div class="bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/80 p-5 rounded-2xl shadow-theme-xs border border-emerald-200/80">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div class="space-y-1">
                         <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white whitespace-nowrap">
                                 CÁCH 2 · TIẾP NHẬN NHANH 1 BƯỚC
                             </span>
-                            <h3 class="font-bold text-base text-gray-900">Quét Mã QR Phiếu Hẹn Để Tiếp Nhận Ngay</h3>
+                            <h3 class="font-display font-bold text-base text-gray-900">Quét Mã QR Phiếu Hẹn Để Tiếp Nhận Ngay</h3>
                         </div>
                         <p class="text-xs text-gray-600">
                             Dùng máy quét mã vạch/QR USB, bật Camera laptop/điện thoại hoặc chọn ảnh chụp phiếu QR — hệ thống tự động đổi trạng thái sang <strong>Đã tiếp nhận (Check-in)</strong> và cấp <strong>STT hàng đợi</strong> ngay lập tức.
@@ -287,15 +287,15 @@
                             <label for="qr_code_input" class="sr-only">Mã QR phiếu hẹn</label>
                             <input type="text" id="qr_code_input" name="qr_code" x-model="qrCodeInput" required
                                 placeholder="Quét hoặc dán mã SC-..."
-                                class="w-full sm:w-56 rounded-lg border-indigo-300 text-sm font-mono focus:border-indigo-500 focus:ring-indigo-500 bg-white">
+                                class="w-full sm:w-56 rounded-xl border-emerald-300 text-sm font-mono focus:border-emerald-500 focus:ring-emerald-500 bg-white">
                             <button type="submit"
-                                class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition whitespace-nowrap">
+                                class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition whitespace-nowrap">
                                 ✓ Tiếp nhận QR
                             </button>
                         </form>
 
                         <button type="button" @click="openQrCamera()"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition whitespace-nowrap">
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-sm transition whitespace-nowrap">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
@@ -306,7 +306,7 @@
                         </button>
 
                         <label
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-xs font-bold rounded-lg shadow-xs transition cursor-pointer whitespace-nowrap">
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-gray-700 border border-slate-300 text-xs font-bold rounded-xl shadow-sm transition cursor-pointer whitespace-nowrap">
                             <span>Chọn ảnh QR</span>
                             <input type="file" accept="image/*" class="hidden" @change="decodeImageFile($event)">
                         </label>
@@ -316,16 +316,16 @@
 
             <!-- Modal Quét QR bằng Camera / Ảnh chụp phiếu -->
             <div x-show="qrModalOpen" style="display: none;"
-                class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
                 @keydown.escape.window="closeQrModal()">
-                <div class="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-lg overflow-hidden">
-                    <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between">
+                <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+                    <div class="px-6 py-4 bg-gradient-to-r from-emerald-800 to-teal-600 text-white flex items-center justify-between">
                         <div>
-                            <h3 class="font-bold text-base">Máy Quét Mã QR Tại Quầy Lễ Tân</h3>
-                            <p class="text-xs text-indigo-100">Đưa mã QR trên phiếu bệnh nhân vào camera để tự động Check-in</p>
+                            <h3 class="font-display font-bold text-base">Máy Quét Mã QR Tại Quầy Lễ Tân</h3>
+                            <p class="text-xs text-emerald-100">Đưa mã QR trên phiếu bệnh nhân vào camera để tự động Check-in</p>
                         </div>
                         <button type="button" @click="closeQrModal()"
-                            class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">
+                            class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">
                             Đóng ✕
                         </button>
                     </div>
@@ -389,7 +389,7 @@
             </div>
 
             <!-- Thanh tìm kiếm & lọc (UC_R01) -->
-            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+            <div class="bg-white p-5 rounded-2xl shadow-theme-xs border border-slate-200/80">
                 <form method="GET" action="{{ route('receptionist.checkin.index') }}"
                     class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                     <input type="hidden" name="tab" :value="activeTab">
@@ -400,7 +400,7 @@
                         </label>
                         <input type="text" id="search" name="search" value="{{ $search }}"
                             placeholder="VD: SC-2026..., 038204001234, 0912..."
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+                            class="w-full rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     </div>
 
                     <div class="md:col-span-2">
@@ -408,7 +408,7 @@
                             Ngày hẹn khám
                         </label>
                         <input type="date" id="date" name="date" value="{{ $selectedDate }}"
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+                            class="w-full rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     </div>
 
                     <div class="md:col-span-3">
@@ -417,7 +417,7 @@
                             Bác sĩ phụ trách
                         </label>
                         <select id="doctor_id" name="doctor_id"
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+                            class="w-full rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                             <option value="">-- Tất cả bác sĩ --</option>
                             @foreach ($doctors as $doc)
                                 <option value="{{ $doc->doctor_id }}" @selected((int) $selectedDoctorId === (int) $doc->doctor_id)>
@@ -432,7 +432,7 @@
                             Trạng thái
                         </label>
                         <select id="status" name="status"
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+                            class="w-full rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                             <option value="all" @selected($selectedStatus === 'all')>Tất cả trạng thái</option>
                             <option value="pending" @selected($selectedStatus === 'pending')>Chờ khám (Pending)</option>
                             <option value="checked_in" @selected($selectedStatus === 'checked_in')>Đã tiếp nhận
@@ -448,7 +448,7 @@
 
                     <div class="md:col-span-1 flex gap-2">
                         <button type="submit"
-                            class="w-full px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                            class="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
                             Lọc
                         </button>
                     </div>
@@ -463,32 +463,32 @@
                     </div>
                     <div class="flex items-center gap-3">
                         <a href="{{ route('receptionist.checkin.index', ['date' => now()->toDateString()]) }}"
-                            class="text-amber-700 hover:underline font-semibold">Hôm nay</a>
+                            class="text-emerald-700 hover:underline font-semibold">Hôm nay</a>
                         <span>&bull;</span>
                         <a href="{{ route('receptionist.checkin.index', ['date' => '']) }}"
-                            class="text-indigo-700 hover:underline font-semibold">Xem tất cả các ngày</a>
+                            class="text-teal-700 hover:underline font-semibold">Xem tất cả các ngày</a>
                     </div>
                 </div>
             </div>
 
             <!-- Thanh chuyển Tab -->
-            <div class="flex border-b border-gray-200 gap-2">
+            <div class="flex flex-wrap border-b border-slate-200 gap-2">
                 <button type="button" @click="activeTab = 'daily'" :class="activeTab === 'daily'
-                        ? 'border-amber-600 text-amber-700 bg-white'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 bg-gray-50'"
-                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-xl transition flex items-center gap-2">
-                    <span>Danh Sách Tiếp Nhận & Điểm Danh (UC_R01–UC_R03)</span>
-                    <span class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800">
+                        ? 'border-emerald-600 text-emerald-700 bg-white'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 bg-slate-100/70'"
+                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-2xl transition flex items-center gap-2">
+                    <span>Danh Sách Tiếp Nhận &amp; Điểm Danh (UC_R01–UC_R03)</span>
+                    <span class="px-2.5 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800">
                         {{ $appointments->count() }}
                     </span>
                 </button>
 
                 <button type="button" @click="activeTab = 'affected'" :class="activeTab === 'affected'
                         ? 'border-rose-600 text-rose-700 bg-white'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 bg-gray-50'"
-                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-xl transition flex items-center gap-2">
+                        : 'border-transparent text-gray-500 hover:text-gray-700 bg-slate-100/70'"
+                    class="px-5 py-3 font-bold text-sm border-b-2 rounded-t-2xl transition flex items-center gap-2">
                     <span>Lịch Bị Ảnh Hưởng Do Bác Sĩ Nghỉ Đột Xuất (UC_R04, LH16)</span>
-                    <span class="px-2 py-0.5 text-xs rounded-full bg-rose-100 text-rose-800">
+                    <span class="px-2.5 py-0.5 text-xs rounded-full bg-rose-100 text-rose-800">
                         {{ $affectedAppointments->count() }}
                     </span>
                 </button>
@@ -496,7 +496,7 @@
 
             <!-- TAB 1: DANH SÁCH LỊCH HẸN TRONG NGÀY -->
             <div x-show="activeTab === 'daily'"
-                class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                class="bg-white rounded-2xl shadow-theme-xs border border-slate-200/80 overflow-hidden">
                 @if ($appointments->isEmpty())
                     <div class="p-12 text-center space-y-2">
                         <p class="text-gray-600 font-semibold">Không tìm thấy lịch hẹn nào khớp với bộ lọc hiện tại.</p>
@@ -624,7 +624,7 @@
                                                             onsubmit="return confirm('Xác nhận tiếp nhận (Check-in) cho bệnh nhân {{ $appointment->patient?->name }} ({{ $appointment->appointment_code }})?');">
                                                             @csrf
                                                             <button type="submit"
-                                                                class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition">
+                                                                class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
                                                                 ✓ Tiếp nhận (Check-in)
                                                             </button>
                                                         </form>

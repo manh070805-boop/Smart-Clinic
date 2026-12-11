@@ -195,6 +195,46 @@
 
 ---
 
+### ✨ PHASE 6: Mở rộng Nghiệp vụ & Trải nghiệm Phòng khám Thông minh (Task 13 – Task 16)
+
+#### [ ] `Task 13` — Hệ thống Thông báo Tự động (In-app Notifications & Email)
+- **Mục tiêu:** Tự động gửi thông báo trong ứng dụng (chuông thông báo) và qua Email cho bệnh nhân trong các sự kiện quan trọng: đặt lịch thành công, hủy/đổi lịch, bác sĩ nghỉ đột xuất và nhắc lịch trước giờ khám.
+- **File tác động dự kiến:**
+  - Migration bảng `notifications` (`php artisan make:notifications-table`).
+  - `app/Notifications/AppointmentBookedNotification.php`, `AppointmentRescheduledOrCancelledNotification.php`, `DoctorDayOffAffectedNotification.php`, `AppointmentReminderNotification.php`.
+  - Tích hợp kích hoạt thông báo trong `AppointmentBookingService`, `AppointmentManagementService`, `AdminScheduleService::markDayOff` và cấu hình lịch nhắc tự động trong [`routes/console.php`](routes/console.php).
+  - `app/Http/Controllers/NotificationController.php` & chuông thông báo (dropdown đọc / đánh dấu đã đọc) trên [`resources/views/layouts/navigation.blade.php`](resources/views/layouts/navigation.blade.php).
+  - `tests/Feature/Task13NotificationsTest.php`.
+- **Tiêu chí hoàn thành (DoD):** Các sự kiện đặt/hủy/đổi lịch và bác sĩ nghỉ đột xuất tự động tạo thông báo in-app + gửi mail; người dùng xem và đánh dấu đã đọc hoạt động chính xác; bộ test `Task13NotificationsTest` PASS 100%.
+
+#### [ ] `Task 14` — Trang chủ Công khai & Tra cứu Chuyên khoa / Bác sĩ / Lịch trống
+- **Mục tiêu:** Cho phép khách vãng lai (chưa đăng nhập) xem tổng quan phòng khám, tra cứu danh sách chuyên khoa, đội ngũ bác sĩ và khung giờ còn trống trước khi đăng nhập/đăng ký để đặt lịch.
+- **File tác động dự kiến:**
+  - `app/Http/Controllers/Public/HomeController.php` (hoặc `PublicCatalogController.php`) phục vụ các route công khai `/`, `/doctors`, `/public/schedules` trong [`routes/web.php`](routes/web.php).
+  - Thiết kế lại [`resources/views/welcome.blade.php`](resources/views/welcome.blade.php): Hero giới thiệu, bộ lọc Chuyên khoa/Bác sĩ/Ngày khám, hiển thị số khung giờ còn trống và nút **"Đặt lịch ngay"** chuyển hướng mượt sang luồng đăng nhập/đặt lịch.
+  - `tests/Feature/Task14PublicLandingTest.php`.
+- **Tiêu chí hoàn thành (DoD):** Khách chưa đăng nhập tra cứu được dữ liệu thật từ DB (chuyên khoa, bác sĩ, slot trống) mà không lộ thông tin bệnh nhân; bấm đặt lịch chuyển hướng đúng về màn hình đăng nhập/đặt lịch; test PASS 100%.
+
+#### [ ] `Task 15` — Hồ sơ Bệnh sử (Lịch sử Khám của Bệnh nhân trên Màn hình Bác sĩ)
+- **Mục tiêu:** Cho phép bác sĩ xem nhanh lịch sử các lần khám đã hoàn tất (`Completed`) trước đó của bệnh nhân (triệu chứng đã khai báo, bác sĩ phụ trách, ngày khám, `examination_note`) ngay trên giao diện hàng đợi khám.
+- **File tác động dự kiến:**
+  - Mở rộng [`app/Services/DoctorExaminationService.php`](app/Services/DoctorExaminationService.php): Truy vấn lịch sử khám `completed` theo `patient_id` kèm kiểm tra quyền chặt chẽ (chỉ bác sĩ đang được phân công khám bệnh nhân đó mới được xem).
+  - Bổ sung endpoint `GET /doctor/appointments/{appointment}/patient-history` trong [`app/Http/Controllers/Doctor/ExaminationController.php`](app/Http/Controllers/Doctor/ExaminationController.php) và [`routes/web.php`](routes/web.php).
+  - Cập nhật [`resources/views/doctor/queue.blade.php`](resources/views/doctor/queue.blade.php): Nút/modal **"Xem bệnh sử"** hiển thị timeline các lần khám trước.
+  - `tests/Feature/Task15DoctorPatientHistoryTest.php`.
+- **Tiêu chí hoàn thành (DoD):** Bác sĩ xem được đúng bệnh sử của bệnh nhân thuộc ca mình; bác sĩ khác truy cập trái phép bị chặn với mã `403`; test PASS 100%.
+
+#### [ ] `Task 16` — Đặt lịch Vãng lai tại Quầy (Walk-in Booking cho Lễ tân)
+- **Mục tiêu:** Hỗ trợ Lễ tân tiếp nhận và tạo lịch khám nhanh cho bệnh nhân đến trực tiếp tại phòng khám (chưa đặt online), tìm hồ sơ nhanh theo CCCD/SĐT hoặc tạo nhanh tài khoản bệnh nhân mới và tùy chọn check-in ngay tại quầy.
+- **File tác động dự kiến:**
+  - Mở rộng [`app/Services/ReceptionistCheckInService.php`](app/Services/ReceptionistCheckInService.php) (hoặc tạo `WalkInBookingService.php`) sử dụng `DB::transaction()` + `lockForUpdate()` chống trùng khung giờ, hỗ trợ cấp luôn `queue_number` nếu check-in ngay và ghi `AuditLog`.
+  - Thêm route `GET/POST /receptionist/walk-in` trong [`app/Http/Controllers/Receptionist/CheckInController.php`](app/Http/Controllers/Receptionist/CheckInController.php) và [`routes/web.php`](routes/web.php).
+  - Bổ sung form/modal đặt lịch vãng lai tại [`resources/views/receptionist/check-in.blade.php`](resources/views/receptionist/check-in.blade.php).
+  - `tests/Feature/Task16WalkInBookingTest.php`.
+- **Tiêu chí hoàn thành (DoD):** Lễ tân tạo được lịch vãng lai cho cả bệnh nhân cũ và mới, chống trùng khung giờ, ghi nhận đầy đủ `AuditLog`, và chỉ vai trò Lễ tân được phép thao tác; test PASS 100%.
+
+---
+
 ## 🚀 BẢNG THEO DÕI NHANH (QUICK TRACKER)
 
 | Mã | Nhiệm vụ | Giai đoạn | Ưu tiên | Trạng thái |
@@ -213,4 +253,8 @@
 | **T5.1** | Feature Tests Phân quyền RBAC (`PQ01`–`PQ07`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
 | **T5.2** | Feature Tests Quy tắc Lịch hẹn & Trạng thái (`LH01`–`LH17`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
 | **T5.3** | Format code (`Pint`), Kiểm thử toàn trình & Kịch bản Demo bảo vệ đồ án | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
+| **Task 13** | Hệ thống Thông báo Tự động (In-app Notifications & Email) | Phase 6 | 🟠 Cao | ⏳ Chờ thực hiện |
+| **Task 14** | Trang chủ Công khai & Tra cứu Chuyên khoa / Bác sĩ / Lịch trống | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
+| **Task 15** | Hồ sơ Bệnh sử (Lịch sử Khám của Bệnh nhân trên Màn hình Bác sĩ) | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
+| **Task 16** | Đặt lịch Vãng lai tại Quầy (Walk-in Booking cho Lễ tân) | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
 

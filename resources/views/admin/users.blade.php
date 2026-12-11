@@ -1,18 +1,18 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 class="font-bold text-2xl text-gray-900 leading-tight flex items-center gap-2.5">
-                <span class="inline-flex items-center justify-center p-2 bg-indigo-100 text-indigo-700 rounded-xl shrink-0">
+            <h2 class="font-display font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight flex items-center gap-2.5">
+                <span class="inline-flex items-center justify-center p-2 bg-emerald-100 text-emerald-700 rounded-xl shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z">
                         </path>
                     </svg>
                 </span>
-                <span>Quản Lý Tài Khoản & Phân Quyền <span class="text-sm font-semibold text-indigo-600">(UC_A01)</span></span>
+                <span>Quản Lý Tài Khoản &amp; Phân Quyền <span class="text-sm font-semibold text-emerald-600">(UC_A01)</span></span>
             </h2>
             <a href="{{ route('admin.dashboard') }}"
-                class="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-lg border border-gray-200 shadow-xs transition whitespace-nowrap">
+                class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-sm font-semibold rounded-xl transition whitespace-nowrap">
                 &larr; Trang Quản Trị
             </a>
         </div>
@@ -46,19 +46,19 @@
             @endif
 
             <!-- Thanh công cụ: Tìm kiếm / Lọc + Nút mở Form tạo tài khoản -->
-            <div class="bg-white p-4 rounded-xl shadow-xs border border-gray-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-theme-xs border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <form method="GET" action="{{ route('admin.users.index') }}"
                     class="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                     <div class="sm:col-span-5">
                         <label for="filter-search" class="sr-only">Tìm kiếm người dùng</label>
                         <input id="filter-search" type="text" name="search" value="{{ $search }}"
                             placeholder="Tìm theo họ tên, email, SĐT..."
-                            class="w-full h-10 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full h-10 rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     </div>
                     <div class="sm:col-span-3">
                         <label for="filter-role" class="sr-only">Lọc theo vai trò</label>
                         <select id="filter-role" name="role_id"
-                            class="w-full h-10 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full h-10 rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                             <option value="">Tất cả vai trò</option>
                             @foreach ($roles as $role)
                                 <option value="{{ $role->role_id }}" @selected($selectedRoleId == $role->role_id)>
@@ -70,7 +70,7 @@
                     <div class="sm:col-span-2">
                         <label for="filter-status" class="sr-only">Lọc theo trạng thái</label>
                         <select id="filter-status" name="status"
-                            class="w-full h-10 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full h-10 rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                             <option value="all" @selected($selectedStatus === 'all')>Mọi trạng thái</option>
                             <option value="active" @selected($selectedStatus === 'active')>Hoạt động</option>
                             <option value="locked" @selected($selectedStatus === 'locked')>Đã khóa</option>
@@ -78,22 +78,22 @@
                     </div>
                     <div class="sm:col-span-2 flex gap-2">
                         <button type="submit"
-                            class="flex-1 h-10 px-4 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-1 whitespace-nowrap">
+                            class="flex-1 h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition whitespace-nowrap">
                             Lọc
                         </button>
                         @if ($search !== '' || $selectedRoleId || $selectedStatus !== 'all')
                             <a href="{{ route('admin.users.index') }}" title="Xóa bộ lọc"
-                                class="inline-flex items-center justify-center h-10 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-lg transition whitespace-nowrap">
+                                class="inline-flex items-center justify-center h-10 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition whitespace-nowrap">
                                 Xóa
                             </a>
                         @endif
                     </div>
                 </form>
 
-                <div class="flex items-center gap-2 shrink-0 lg:border-l lg:border-gray-200 lg:pl-3">
+                <div class="flex items-center gap-2 shrink-0 lg:border-l lg:border-slate-200 lg:pl-3">
                     <button type="button" @click="showCreateForm = !showCreateForm"
                         :aria-expanded="showCreateForm"
-                        class="inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-1 whitespace-nowrap w-full sm:w-auto">
+                        class="inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition whitespace-nowrap w-full sm:w-auto">
                         <svg class="w-4 h-4 shrink-0 transition-transform" :class="{ 'rotate-45': showCreateForm }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                         </svg>
@@ -104,13 +104,13 @@
 
             <!-- Form tạo tài khoản mới (đóng/mở gọn để bảng luôn rộng 100%) -->
             <div x-show="showCreateForm" x-transition style="display: none;"
-                class="bg-white p-6 rounded-xl shadow-xs border border-indigo-100">
+                class="bg-white p-6 rounded-2xl shadow-theme-xs border border-emerald-200">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-gray-100">
                     <div>
-                        <h3 class="font-bold text-base text-gray-900">Tạo Tài Khoản Mới</h3>
+                        <h3 class="font-display font-bold text-base text-gray-900">Tạo Tài Khoản Mới</h3>
                         <p class="text-xs text-gray-500 mt-0.5">
                             Tạo nhanh tài khoản Lễ tân, Quản trị viên hoặc Bệnh nhân.
-                            Tài khoản Bác sĩ vui lòng tạo tại <a href="{{ route('admin.catalog.index', ['tab' => 'doctors']) }}" class="text-indigo-600 font-semibold hover:underline">Danh Mục Y Tế</a> để gắn chuyên khoa & cơ sở.
+                            Tài khoản Bác sĩ vui lòng tạo tại <a href="{{ route('admin.catalog.index', ['tab' => 'doctors']) }}" class="text-emerald-600 font-semibold hover:underline">Danh Mục Y Tế</a> để gắn chuyên khoa &amp; cơ sở.
                         </p>
                     </div>
                 </div>
@@ -119,22 +119,22 @@
                     <div class="md:col-span-2">
                         <label for="create-name" class="block text-xs font-semibold text-gray-700 mb-1">Họ tên <span class="text-rose-500">*</span></label>
                         <input id="create-name" type="text" name="name" value="{{ old('name') }}" required placeholder="VD: Nguyễn Thị Lễ Tân"
-                            class="w-full h-10 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full h-10 rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     </div>
                     <div class="md:col-span-2">
                         <label for="create-email" class="block text-xs font-semibold text-gray-700 mb-1">Email đăng nhập <span class="text-rose-500">*</span></label>
                         <input id="create-email" type="email" name="email" value="{{ old('email') }}" required placeholder="letan2@smartclinic.vn"
-                            class="w-full h-10 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full h-10 rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     </div>
                     <div class="md:col-span-2">
                         <label for="create-password" class="block text-xs font-semibold text-gray-700 mb-1">Mật khẩu khởi tạo <span class="text-rose-500">*</span></label>
                         <input id="create-password" type="password" name="password" required minlength="6" placeholder="Tối thiểu 6 ký tự"
-                            class="w-full h-10 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full h-10 rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     </div>
                     <div class="md:col-span-2">
                         <label for="create-role" class="block text-xs font-semibold text-gray-700 mb-1">Vai trò <span class="text-rose-500">*</span></label>
                         <select id="create-role" name="role_id" required
-                            class="w-full h-10 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full h-10 rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                             @foreach ($roles as $role)
                                 @if ($role->role_name !== \App\Models\Role::ROLE_DOCTOR)
                                     <option value="{{ $role->role_id }}" @selected(old('role_id') == $role->role_id)>
@@ -147,15 +147,15 @@
                     <div class="md:col-span-2">
                         <label for="create-phone" class="block text-xs font-semibold text-gray-700 mb-1">Số điện thoại</label>
                         <input id="create-phone" type="text" name="phone" value="{{ old('phone') }}" placeholder="0901234567"
-                            class="w-full h-10 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full h-10 rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     </div>
                     <div class="md:col-span-2 flex gap-2">
                         <button type="submit"
-                            class="flex-1 h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-xs transition">
+                            class="flex-1 h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
                             + Lưu tài khoản
                         </button>
                         <button type="button" @click="showCreateForm = false"
-                            class="h-10 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition">
+                            class="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition">
                             Hủy
                         </button>
                     </div>
@@ -163,7 +163,7 @@
             </div>
 
             <!-- Bảng danh sách tài khoản (Full-width thoáng, không vỡ badge) -->
-            <div class="bg-white rounded-xl shadow-xs border border-gray-200/80 overflow-hidden">
+            <div class="bg-white rounded-2xl shadow-theme-xs border border-slate-200/80 overflow-hidden">
                 <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/60">
                     <span class="text-sm font-semibold text-gray-700">
                         Danh sách tài khoản <span class="text-gray-400 font-normal">({{ $users->total() }} tài khoản)</span>
@@ -241,7 +241,7 @@
                                                     @endforeach
                                                 </select>
                                                 <button type="submit"
-                                                    class="inline-flex items-center justify-center h-8 px-3 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition whitespace-nowrap">
+                                                    class="inline-flex items-center justify-center h-8 px-3 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition whitespace-nowrap">
                                                     Lưu
                                                 </button>
                                             </form>

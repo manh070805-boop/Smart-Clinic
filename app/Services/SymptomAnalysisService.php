@@ -85,13 +85,13 @@ class SymptomAnalysisService
         }
 
         $model = config('services.gemini.model', 'gemini-3.1-flash-lite');
-        $symptomCatalog = $symptoms->map(fn(Symptom $s) => [
+        $symptomCatalog = $symptoms->map(fn (Symptom $s) => [
             'symptom_code' => $s->symptom_code,
             'symptom_name' => $s->symptom_name,
             'specialty_name' => $s->specialty?->specialty_name,
         ])->values()->toJson(JSON_UNESCAPED_UNICODE);
 
-        $specialtyCatalog = $specialties->map(fn(Specialty $sp) => [
+        $specialtyCatalog = $specialties->map(fn (Specialty $sp) => [
             'specialty_id' => $sp->specialty_id,
             'specialty_name' => $sp->specialty_name,
             'description' => $sp->description,
@@ -134,7 +134,7 @@ PROMPT;
                     ],
                 ]);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return null;
             }
 
@@ -144,14 +144,14 @@ PROMPT;
             }
 
             $parsed = json_decode($rawText, true);
-            if (!is_array($parsed) || empty($parsed['recommended_specialty_id'])) {
+            if (! is_array($parsed) || empty($parsed['recommended_specialty_id'])) {
                 return null;
             }
 
             $matchedSymptoms = $symptoms->whereIn('symptom_code', $parsed['symptom_codes'] ?? [])->values();
             $recommendedSpecialty = $specialties->firstWhere('specialty_id', (int) $parsed['recommended_specialty_id']);
 
-            if (!$recommendedSpecialty) {
+            if (! $recommendedSpecialty) {
                 return null;
             }
 
@@ -164,7 +164,7 @@ PROMPT;
                 isFallbackGeneral: $matchedSymptoms->isEmpty()
             );
         } catch (\Throwable $e) {
-            Log::warning('Smart Clinic AI Symptom Extraction Fallback triggered: ' . $e->getMessage());
+            Log::warning('Smart Clinic AI Symptom Extraction Fallback triggered: '.$e->getMessage());
 
             return null;
         }
@@ -196,7 +196,7 @@ PROMPT;
             }
 
             // Kiểm tra khớp theo từ điển từ đồng nghĩa & triệu chứng đời thường
-            if (!$isMatched && isset($this->synonymKeywords[$code])) {
+            if (! $isMatched && isset($this->synonymKeywords[$code])) {
                 foreach ($this->synonymKeywords[$code] as $keyword) {
                     $keywordLower = Str::lower($keyword);
                     $keywordAscii = Str::lower(Str::ascii($keyword));
@@ -220,7 +220,7 @@ PROMPT;
         if ($matchedSymptoms->isNotEmpty()) {
             $specialtyCounts = $matchedSymptoms
                 ->groupBy('specialty_id')
-                ->map(fn(Collection $group) => $group->count())
+                ->map(fn (Collection $group) => $group->count())
                 ->sortDesc();
 
             $bestSpecialtyId = (int) $specialtyCounts->keys()->first();
@@ -235,7 +235,7 @@ PROMPT;
         }
 
         // Nếu không khớp triệu chứng chuyên biệt nào, gợi ý mặc định về Nội tổng quát để khám sàng lọc
-        if (!$recommendedSpecialty) {
+        if (! $recommendedSpecialty) {
             $isFallbackGeneral = true;
             $recommendedSpecialty = $specialties->firstWhere('specialty_name', 'Nội tổng quát')
                 ?? $specialties->first();
@@ -270,7 +270,7 @@ PROMPT;
             'original_text' => $description,
             'analysis_mode' => $mode,
             'matched_count' => $matchedSymptoms->count(),
-            'extracted_symptoms' => $matchedSymptoms->map(fn(Symptom $s) => [
+            'extracted_symptoms' => $matchedSymptoms->map(fn (Symptom $s) => [
                 'symptom_id' => $s->symptom_id,
                 'symptom_code' => $s->symptom_code,
                 'symptom_name' => $s->symptom_name,
@@ -285,7 +285,7 @@ PROMPT;
                 'is_fallback_general' => $isFallbackGeneral,
             ] : null,
             'available_doctors' => $recommendedSpecialty
-                ? $recommendedSpecialty->doctors->map(fn($doc) => [
+                ? $recommendedSpecialty->doctors->map(fn ($doc) => [
                     'doctor_id' => $doc->doctor_id,
                     'name' => $doc->user?->name,
                     'degree' => $doc->degree,

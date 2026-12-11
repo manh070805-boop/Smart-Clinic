@@ -2,6 +2,100 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+    :root {
+        --sc-primary: #059669;
+        --sc-primary-hover: #047857;
+        --sc-primary-soft: #ecfdf5;
+        --sc-heading: #0f3d2e;
+        --sc-surface: #ffffff;
+        --sc-canvas: #f8fafc;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    h1, h2, h3, h4 {
+        font-family: 'Outfit', 'Be Vietnam Pro', sans-serif;
+        letter-spacing: -0.015em;
+    }
+}
+
+@layer components {
+    /* TailAdmin Sidebar Navigation Tokens (Medical Emerald Edition) */
+    .ta-menu-item {
+        @apply relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-150;
+    }
+
+    .ta-menu-item-active {
+        @apply bg-emerald-50 text-emerald-700 shadow-theme-xs ring-1 ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30;
+    }
+
+    .ta-menu-item-inactive {
+        @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white;
+    }
+
+    .ta-menu-icon-active {
+        @apply text-emerald-600 dark:text-emerald-400;
+    }
+
+    .ta-menu-icon-inactive {
+        @apply text-slate-400 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200;
+    }
+
+    /* Normalize inner page spacing inside TailAdmin workspace */
+    .tailadmin-canvas > .py-8,
+    .tailadmin-canvas > .py-12,
+    .tailadmin-canvas > .py-6 {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    .tailadmin-canvas > div > .max-w-7xl {
+        max-width: 100% !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    /* Dark-mode surface adaptation for inner workspace cards */
+    .dark .tailadmin-canvas .bg-white {
+        background-color: #111827;
+        border-color: #1f2937;
+    }
+
+    .dark .tailadmin-canvas .text-gray-900,
+    .dark .tailadmin-canvas .text-gray-800 {
+        color: #f3f4f6;
+    }
+
+    .dark .tailadmin-canvas .text-gray-700,
+    .dark .tailadmin-canvas .text-gray-600 {
+        color: #9ca3af;
+    }
+
+    .dark .tailadmin-canvas .bg-gray-50 {
+        background-color: #1f2937;
+    }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
 @media print {
     @page {
         margin: 12mm;

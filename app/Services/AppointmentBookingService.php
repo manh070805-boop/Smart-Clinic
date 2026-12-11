@@ -32,8 +32,8 @@ class AppointmentBookingService
         return $schedules->map(function (Schedule $schedule) {
             $activeCount = (int) $schedule->active_appointments_count;
             $remaining = max(0, $schedule->max_patients - $activeCount);
-            $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d') . ' ' . $schedule->start_time);
-            $isPast = !$startDateTime->isFuture();
+            $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d').' '.$schedule->start_time);
+            $isPast = ! $startDateTime->isFuture();
 
             $reason = null;
             if ($schedule->is_day_off || $schedule->status === Schedule::STATUS_CANCELLED) {
@@ -72,7 +72,7 @@ class AppointmentBookingService
         ?string $symptomDescription = null,
         ?array $aiExtractedData = null
     ): array {
-        if (!$patient->hasCompleteBookingProfile()) {
+        if (! $patient->hasCompleteBookingProfile()) {
             throw ValidationException::withMessages([
                 'profile' => 'Hồ sơ của bạn chưa đủ thông tin bắt buộc (CCCD, Số điện thoại, Ngày sinh) theo quy định SC03.',
             ]);
@@ -115,8 +115,8 @@ class AppointmentBookingService
             }
 
             // Kiểm tra khung giờ đã bắt đầu hoặc trong quá khứ (LH03)
-            $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d') . ' ' . $schedule->start_time);
-            if (!$startDateTime->isFuture()) {
+            $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d').' '.$schedule->start_time);
+            if (! $startDateTime->isFuture()) {
                 throw ValidationException::withMessages([
                     'schedule_id' => 'Không thể đặt lịch cho khung giờ đã bắt đầu hoặc trong quá khứ (LH03).',
                 ]);
@@ -195,14 +195,12 @@ class AppointmentBookingService
      */
     protected function generateUniqueAppointmentCode(Carbon $workDate): string
     {
-        $prefix = 'SC-' . $workDate->format('Ymd') . '-';
+        $prefix = 'SC-'.$workDate->format('Ymd').'-';
 
         do {
-            $code = $prefix . strtoupper(Str::random(4));
+            $code = $prefix.strtoupper(Str::random(4));
         } while (Appointment::where('appointment_code', $code)->exists());
 
         return $code;
     }
 }
-
-

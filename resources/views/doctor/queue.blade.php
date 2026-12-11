@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 class="font-bold text-2xl text-gray-800 leading-tight flex items-center gap-2">
-                <span class="inline-block p-2 bg-blue-100 text-blue-700 rounded-lg">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h2 class="font-display font-extrabold text-xl sm:text-2xl text-gray-800 leading-tight flex items-center gap-3">
+                <span class="inline-flex items-center justify-center w-10 h-10 bg-emerald-100 text-emerald-700 rounded-xl">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01">
                         </path>
@@ -12,11 +12,11 @@
                 Hàng Đợi Khám Bệnh — {{ $doctor->degree }} {{ $doctor->user?->name }}
             </h2>
             <div class="flex items-center gap-2">
-                <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full">
+                <span class="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-full">
                     {{ $doctor->specialty?->specialty_name }} &bull; {{ $doctor->clinic?->clinic_name }}
                 </span>
                 <a href="{{ route('doctor.dashboard') }}"
-                    class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition">
+                    class="px-4 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-sm font-semibold rounded-xl transition">
                     &larr; Không Gian Bác Sĩ
                 </a>
             </div>
@@ -75,30 +75,30 @@
 
             <!-- Thống kê nhanh hàng đợi của Bác sĩ -->
             <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Tổng lịch phân công</p>
-                    <p class="text-2xl font-extrabold text-gray-900 mt-1">{{ $summary['total'] }}</p>
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-slate-200/80">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tổng lịch phân công</p>
+                    <p class="font-display text-2xl font-extrabold text-gray-900 mt-1">{{ $summary['total'] }}</p>
                 </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-indigo-100">
-                    <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Sẵn sàng khám (Check-in)</p>
-                    <p class="text-2xl font-extrabold text-indigo-700 mt-1">{{ $summary['checked_in'] }}</p>
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-sky-200/80">
+                    <p class="text-xs font-bold uppercase tracking-wider text-sky-600">Sẵn sàng khám (Check-in)</p>
+                    <p class="font-display text-2xl font-extrabold text-sky-700 mt-1">{{ $summary['checked_in'] }}</p>
                 </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-blue-100">
-                    <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Đang khám</p>
-                    <p class="text-2xl font-extrabold text-blue-700 mt-1">{{ $summary['in_progress'] }}</p>
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-teal-200/80">
+                    <p class="text-xs font-bold uppercase tracking-wider text-teal-600">Đang khám</p>
+                    <p class="font-display text-2xl font-extrabold text-teal-700 mt-1">{{ $summary['in_progress'] }}</p>
                 </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-emerald-200/80">
                     <p class="text-xs font-bold uppercase tracking-wider text-emerald-600">Đã hoàn thành</p>
-                    <p class="text-2xl font-extrabold text-emerald-700 mt-1">{{ $summary['completed'] }}</p>
+                    <p class="font-display text-2xl font-extrabold text-emerald-700 mt-1">{{ $summary['completed'] }}</p>
                 </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-amber-100">
+                <div class="bg-white p-4 rounded-2xl shadow-theme-xs border border-amber-200/80">
                     <p class="text-xs font-bold uppercase tracking-wider text-amber-600">Chờ Lễ tân Check-in</p>
-                    <p class="text-2xl font-extrabold text-amber-700 mt-1">{{ $summary['pending'] }}</p>
+                    <p class="font-display text-2xl font-extrabold text-amber-700 mt-1">{{ $summary['pending'] }}</p>
                 </div>
             </div>
 
             <!-- Thanh bộ lọc -->
-            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+            <div class="bg-white p-5 rounded-2xl shadow-theme-xs border border-slate-200/80">
                 <form method="GET" action="{{ route('doctor.queue.index') }}"
                     class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                     <div class="md:col-span-5">
@@ -107,7 +107,7 @@
                         </label>
                         <input type="text" id="search" name="search" value="{{ $search }}"
                             placeholder="VD: SC-2026..., Nguyễn Văn..."
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                            class="w-full rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     </div>
 
                     <div class="md:col-span-3">
@@ -115,7 +115,7 @@
                             Ngày khám
                         </label>
                         <input type="date" id="date" name="date" value="{{ $selectedDate }}"
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                            class="w-full rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     </div>
 
                     <div class="md:col-span-3">
@@ -123,7 +123,7 @@
                             Trạng thái tiến trình
                         </label>
                         <select id="status" name="status"
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                            class="w-full rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                             <option value="all" @selected($selectedStatus === 'all')>Tất cả trạng thái</option>
                             <option value="checked_in" @selected($selectedStatus === 'checked_in')>Đã tiếp nhận (Checked-in)</option>
                             <option value="in_progress" @selected($selectedStatus === 'in_progress')>Đang khám (In Progress)</option>
@@ -135,7 +135,7 @@
 
                     <div class="md:col-span-1">
                         <button type="submit"
-                            class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg shadow-sm transition">
+                            class="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
                             Lọc
                         </button>
                     </div>
@@ -145,16 +145,16 @@
                     <span>Quy tắc SC04: Chỉ gọi khám sau khi Lễ tân tiếp nhận (<strong>Checked-in &rarr; In Progress &rarr; Completed</strong>).</span>
                     <div class="flex items-center gap-3">
                         <a href="{{ route('doctor.queue.index', ['date' => now()->toDateString()]) }}"
-                            class="text-blue-700 hover:underline font-semibold">Hôm nay</a>
+                            class="text-emerald-700 hover:underline font-semibold">Hôm nay</a>
                         <span>&bull;</span>
                         <a href="{{ route('doctor.queue.index', ['date' => '']) }}"
-                            class="text-indigo-700 hover:underline font-semibold">Xem tất cả các ngày</a>
+                            class="text-teal-700 hover:underline font-semibold">Xem tất cả các ngày</a>
                     </div>
                 </div>
             </div>
 
             <!-- Danh sách hàng đợi khám của Bác sĩ -->
-            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-white rounded-2xl shadow-theme-xs border border-slate-200/80 overflow-hidden">
                 @if ($appointments->isEmpty())
                     <div class="p-12 text-center space-y-2">
                         <p class="text-gray-600 font-semibold">Không có bệnh nhân nào trong hàng đợi khám khớp với bộ lọc hiện tại.</p>
@@ -267,7 +267,7 @@
 
                                             <button type="button"
                                                 @click="openSymptomModal(@js($modalPayload))"
-                                                class="mt-2 inline-flex items-center text-xs font-semibold text-blue-700 hover:underline">
+                                                class="mt-2 inline-flex items-center text-xs font-bold text-emerald-700 hover:underline">
                                                 Xem chi tiết hồ sơ triệu chứng &rarr;
                                             </button>
                                         </td>
@@ -305,7 +305,7 @@
                                                     onsubmit="return confirm('Bắt đầu khám cho bệnh nhân {{ $appointment->patient?->name }} ({{ $appointment->appointment_code }})?');">
                                                     @csrf
                                                     <button type="submit"
-                                                        class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition">
+                                                        class="px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
                                                         ▶ Bắt đầu khám
                                                     </button>
                                                 </form>
@@ -347,15 +347,15 @@
         <div x-show="symptomModalOpen" style="display: none;"
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             @keydown.escape.window="symptomModalOpen = false">
-            <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full overflow-hidden"
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-xl w-full overflow-hidden"
                 @click.away="symptomModalOpen = false">
-                <div class="bg-blue-600 px-6 py-4 text-white flex items-center justify-between">
+                <div class="bg-gradient-to-r from-emerald-800 to-teal-600 px-6 py-4 text-white flex items-center justify-between">
                     <div>
-                        <p class="text-xs uppercase tracking-wider text-blue-100 font-semibold">Hồ Sơ Triệu Chứng Bệnh Nhân (UC_D03)</p>
+                        <p class="text-xs uppercase tracking-wider text-emerald-100 font-semibold">Hồ Sơ Triệu Chứng Bệnh Nhân (UC_D03)</p>
                         <h3 class="text-lg font-bold font-mono" x-text="selectedAppointment?.appointment_code"></h3>
                     </div>
                     <button type="button" @click="symptomModalOpen = false"
-                        class="text-blue-100 hover:text-white text-xl font-bold">&times;</button>
+                        class="text-emerald-100 hover:text-white text-xl font-bold">&times;</button>
                 </div>
 
                 <div class="p-6 space-y-4 text-sm">

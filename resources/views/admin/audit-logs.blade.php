@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 class="font-bold text-2xl text-gray-800 leading-tight flex items-center gap-2">
-                <span class="inline-block p-2 bg-indigo-100 text-indigo-700 rounded-lg">
+            <h2 class="font-display font-extrabold text-xl sm:text-2xl text-gray-800 leading-tight flex items-center gap-2.5">
+                <span class="inline-block p-2 bg-emerald-100 text-emerald-700 rounded-xl">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
@@ -12,7 +12,7 @@
                 Nhật Ký Thay Đổi Toàn Hệ Thống (Audit Logs)
             </h2>
             <a href="{{ route('admin.dashboard') }}"
-                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition">
+                class="px-4 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-sm font-semibold rounded-xl transition">
                 &larr; Trang Quản Trị
             </a>
         </div>
@@ -21,27 +21,27 @@
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             <form method="GET" action="{{ route('admin.audit-logs.index') }}"
-                class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 grid grid-cols-1 md:grid-cols-4 gap-3">
+                class="bg-white p-5 rounded-2xl shadow-theme-xs border border-slate-200/80 grid grid-cols-1 md:grid-cols-4 gap-3">
                 <input type="text" name="search" value="{{ $search }}" placeholder="Tìm nội dung, người thao tác..."
-                    class="rounded-lg border-gray-300 text-sm">
-                <select name="action" class="rounded-lg border-gray-300 text-sm">
+                    class="rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
+                <select name="action" class="rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                     <option value="">Tất cả hành động</option>
                     @foreach ($actionLabels as $code => $label)
                         <option value="{{ $code }}" @selected($selectedAction === $code)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <input type="date" name="date" value="{{ $selectedDate }}" class="rounded-lg border-gray-300 text-sm">
+                <input type="date" name="date" value="{{ $selectedDate }}" class="rounded-xl border-slate-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
                 <div class="flex gap-2">
-                    <button type="submit" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg">
+                    <button type="submit" class="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
                         Lọc nhật ký
                     </button>
-                    <a href="{{ route('admin.audit-logs.index') }}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg">
+                    <a href="{{ route('admin.audit-logs.index') }}" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition">
                         Đặt lại
                     </a>
                 </div>
             </form>
 
-            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+            <div class="bg-white rounded-2xl shadow-theme-xs border border-slate-200/80 overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 text-sm">
                     <thead class="bg-gray-50 text-xs font-bold uppercase text-gray-500">
                         <tr>
@@ -66,7 +66,7 @@
                                     <div class="text-xs text-gray-500">{{ $log->actor?->role?->role_name ?? 'system' }}</div>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 whitespace-nowrap">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                                         {{ $log->action_label }}
                                     </span>
                                     <div class="text-[11px] font-mono text-gray-400 mt-1">{{ $log->action }}</div>

@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between">
-            <h2 class="font-bold text-2xl text-gray-800 leading-tight flex items-center gap-2">
-                <span class="inline-block p-2 bg-amber-100 text-amber-700 rounded-lg">
+            <h2 class="font-bold text-xl sm:text-2xl text-gray-800 leading-tight flex items-center gap-2.5">
+                <span class="inline-block p-2 bg-emerald-100 text-emerald-700 rounded-xl">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
@@ -11,7 +11,7 @@
                 </span>
                 Bàn Tiếp Đón Lễ Tân (Receptionist Desk)
             </h2>
-            <span class="px-3 py-1 bg-amber-100 text-amber-800 text-sm font-semibold rounded-full">
+            <span class="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm font-semibold rounded-full">
                 Vai trò: Lễ tân tiếp đón
             </span>
         </div>
@@ -29,7 +29,7 @@
                         xử lý các trường hợp quá hạn/vắng mặt.</p>
                 </div>
                 <a href="{{ route('receptionist.checkin.index') }}"
-                    class="inline-flex items-center justify-center px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-xl shadow-sm transition whitespace-nowrap">
+                    class="inline-flex items-center justify-center px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition whitespace-nowrap">
                     Mở Quầy Tiếp Nhận & Điểm Danh &rarr;
                 </a>
             </div>

@@ -12,7 +12,7 @@
                 <span>Lịch Làm Việc & Nghỉ Đột Xuất <span class="text-sm font-semibold text-emerald-600">(UC_A03, UC_A04, LH16)</span></span>
             </h2>
             <a href="{{ route('admin.dashboard') }}"
-                class="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-lg border border-gray-200 shadow-xs transition whitespace-nowrap">
+                class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-sm font-semibold rounded-xl transition whitespace-nowrap">
                 &larr; Trang Quản Trị
             </a>
         </div>
@@ -94,21 +94,21 @@
                         <span class="text-gray-400 font-semibold">Chọn nhanh:</span>
                         <a href="{{ route('admin.schedules.index', ['date' => now()->toDateString(), 'doctor_id' => $selectedDoctorId, 'status' => $selectedStatus]) }}"
                             @class([
-                                'px-2.5 py-1 rounded-md font-semibold transition whitespace-nowrap',
-                                'bg-indigo-100 text-indigo-800' => $selectedDate === now()->toDateString(),
-                                'bg-gray-100 hover:bg-gray-200 text-gray-700' => $selectedDate !== now()->toDateString(),
+                                'px-2.5 py-1 rounded-lg font-semibold transition whitespace-nowrap',
+                                'bg-emerald-100 text-emerald-800' => $selectedDate === now()->toDateString(),
+                                'bg-slate-100 hover:bg-slate-200 text-slate-700' => $selectedDate !== now()->toDateString(),
                             ])>Hôm nay</a>
                         <a href="{{ route('admin.schedules.index', ['date' => now()->addDay()->toDateString(), 'doctor_id' => $selectedDoctorId, 'status' => $selectedStatus]) }}"
                             @class([
-                                'px-2.5 py-1 rounded-md font-semibold transition whitespace-nowrap',
-                                'bg-indigo-100 text-indigo-800' => $selectedDate === now()->addDay()->toDateString(),
-                                'bg-gray-100 hover:bg-gray-200 text-gray-700' => $selectedDate !== now()->addDay()->toDateString(),
+                                'px-2.5 py-1 rounded-lg font-semibold transition whitespace-nowrap',
+                                'bg-emerald-100 text-emerald-800' => $selectedDate === now()->addDay()->toDateString(),
+                                'bg-slate-100 hover:bg-slate-200 text-slate-700' => $selectedDate !== now()->addDay()->toDateString(),
                             ])>Ngày mai</a>
                         <a href="{{ route('admin.schedules.index', ['date' => '', 'doctor_id' => $selectedDoctorId, 'status' => $selectedStatus]) }}"
                             @class([
-                                'px-2.5 py-1 rounded-md font-semibold transition whitespace-nowrap',
-                                'bg-indigo-100 text-indigo-800' => $selectedDate === '',
-                                'bg-gray-100 hover:bg-gray-200 text-gray-700' => $selectedDate !== '',
+                                'px-2.5 py-1 rounded-lg font-semibold transition whitespace-nowrap',
+                                'bg-emerald-100 text-emerald-800' => $selectedDate === '',
+                                'bg-slate-100 hover:bg-slate-200 text-slate-700' => $selectedDate !== '',
                             ])>Tất cả ngày</a>
                     </div>
                     <span class="text-gray-500">
