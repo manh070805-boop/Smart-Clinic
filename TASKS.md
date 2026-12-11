@@ -207,7 +207,7 @@
   - `tests/Feature/Task13NotificationsTest.php`.
 - **Tiêu chí hoàn thành (DoD):** Các sự kiện đặt/hủy/đổi lịch và bác sĩ nghỉ đột xuất tự động tạo thông báo in-app + gửi mail; người dùng xem và đánh dấu đã đọc hoạt động chính xác; bộ test `Task13NotificationsTest` PASS 100%.
 
-#### [ ] `Task 14` — Trang chủ Công khai & Tra cứu Chuyên khoa / Bác sĩ / Lịch trống
+#### [x] `Task 14` — Trang chủ Công khai & Tra cứu Chuyên khoa / Bác sĩ / Lịch trống
 - **Mục tiêu:** Cho phép khách vãng lai (chưa đăng nhập) xem tổng quan phòng khám, tra cứu danh sách chuyên khoa, đội ngũ bác sĩ và khung giờ còn trống trước khi đăng nhập/đăng ký để đặt lịch.
 - **File tác động dự kiến:**
   - `app/Http/Controllers/Public/HomeController.php` (hoặc `PublicCatalogController.php`) phục vụ các route công khai `/`, `/doctors`, `/public/schedules` trong [`routes/web.php`](routes/web.php).
@@ -254,7 +254,7 @@
 | **T5.2** | Feature Tests Quy tắc Lịch hẹn & Trạng thái (`LH01`–`LH17`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
 | **T5.3** | Format code (`Pint`), Kiểm thử toàn trình & Kịch bản Demo bảo vệ đồ án | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
 | **Task 13** | Hệ thống Thông báo Tự động (In-app Notifications & Email) | Phase 6 | 🟠 Cao | ✅ Hoàn thành |
-| **Task 14** | Trang chủ Công khai & Tra cứu Chuyên khoa / Bác sĩ / Lịch trống | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
+| **Task 14** | Trang chủ Công khai & Tra cứu Chuyên khoa / Bác sĩ / Lịch trống | Phase 6 | 🟡 Trung bình | ✅ Hoàn thành |
 | **Task 15** | Hồ sơ Bệnh sử (Lịch sử Khám của Bệnh nhân trên Màn hình Bác sĩ) | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
 | **Task 16** | Đặt lịch Vãng lai tại Quầy (Walk-in Booking cho Lễ tân) | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
 

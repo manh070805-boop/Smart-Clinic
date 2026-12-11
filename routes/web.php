@@ -13,13 +13,16 @@ use App\Http\Controllers\Patient\BookingController;
 use App\Http\Controllers\Patient\DashboardController as PatientDashboardController;
 use App\Http\Controllers\Patient\SymptomAnalysisController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Receptionist\CheckInController;
 use App\Http\Controllers\Receptionist\DashboardController as ReceptionistDashboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Cổng thông tin công khai: Trang chủ, Chuyên khoa, Bác sĩ & Tra cứu lịch trống (Task 14 / SC22)
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/public/schedules', [HomeController::class, 'schedules'])
+    ->middleware('throttle:60,1')
+    ->name('public.schedules');
 
 // Dispatcher trung tâm điều hướng sau khi đăng nhập theo vai trò
 Route::get('/dashboard', function () {
