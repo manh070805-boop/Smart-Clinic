@@ -57,7 +57,7 @@
                     </div>
                 </div>
 
-                <!-- Right Actions: CTA + User Dropdown -->
+                <!-- Right Actions: CTA + Notification Bell + User Dropdown -->
                 <div class="hidden md:flex md:items-center gap-3">
                     <a href="{{ route('patient.booking') }}"
                         class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 transition">
@@ -66,6 +66,8 @@
                         </svg>
                         Đặt lịch ngay
                     </a>
+
+                    <x-notification-bell />
 
                     <x-dropdown align="right" width="56">
                         <x-slot name="trigger">

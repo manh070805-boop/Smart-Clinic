@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Notifications\AppointmentRescheduledOrCancelledNotification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -91,7 +92,7 @@ class AppointmentManagementService
      */
     public function cancel(User $patient, Appointment $appointment, string $cancelReason): Appointment
     {
-        return DB::transaction(function () use ($patient, $appointment, $cancelReason) {
+        $updated = DB::transaction(function () use ($patient, $appointment, $cancelReason) {
             /** @var Appointment $lockedAppointment */
             $lockedAppointment = Appointment::with(['schedule'])
                 ->where('appointment_id', $appointment->appointment_id)
@@ -133,6 +134,13 @@ class AppointmentManagementService
 
             return $lockedAppointment->fresh(['doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });
+
+        NotificationDispatcher::send(
+            $patient,
+            new AppointmentRescheduledOrCancelledNotification($updated, 'cancelled', trim($cancelReason))
+        );
+
+        return $updated;
     }
 
     /**
@@ -140,7 +148,7 @@ class AppointmentManagementService
      */
     public function reschedule(User $patient, Appointment $appointment, int $newScheduleId): Appointment
     {
-        return DB::transaction(function () use ($patient, $appointment, $newScheduleId) {
+        $updated = DB::transaction(function () use ($patient, $appointment, $newScheduleId) {
             /** @var Appointment $lockedAppointment */
             $lockedAppointment = Appointment::with(['doctor', 'schedule'])
                 ->where('appointment_id', $appointment->appointment_id)
@@ -255,6 +263,7 @@ class AppointmentManagementService
                 'leave_contacted_by' => null,
                 'leave_support_note' => null,
                 'rescheduled_at' => Carbon::now(),
+                'reminder_sent_at' => null,
             ]);
 
             // Đánh dấu khung giờ mới là Full nếu đã đạt sức chứa
@@ -282,5 +291,12 @@ class AppointmentManagementService
 
             return $lockedAppointment->fresh(['doctor.user', 'doctor.specialty', 'doctor.clinic', 'schedule']);
         });
+
+        NotificationDispatcher::send(
+            $patient,
+            new AppointmentRescheduledOrCancelledNotification($updated, 'rescheduled')
+        );
+
+        return $updated;
     }
 }
