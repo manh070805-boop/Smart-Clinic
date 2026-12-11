@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Models\Appointment;
+use App\Models\Role;
 use App\Models\Schedule;
+use App\Models\User;
+use App\Notifications\DoctorDayOffAffectedNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -65,7 +68,7 @@ class AdminScheduleService
      */
     public function markDayOff(Schedule $schedule): array
     {
-        return DB::transaction(function () use ($schedule) {
+        $result = DB::transaction(function () use ($schedule) {
             /** @var Schedule $lockedSchedule */
             $lockedSchedule = Schedule::where('schedule_id', $schedule->schedule_id)
                 ->lockForUpdate()
@@ -87,9 +90,13 @@ class AdminScheduleService
                 'status' => Schedule::STATUS_CANCELLED,
             ]);
 
-            $affectedCount = Appointment::where('schedule_id', $lockedSchedule->schedule_id)
+            $affectedIds = Appointment::where('schedule_id', $lockedSchedule->schedule_id)
                 ->where('status', Appointment::STATUS_PENDING)
-                ->update([
+                ->pluck('appointment_id');
+
+            $affectedCount = $affectedIds->isEmpty()
+                ? 0
+                : Appointment::whereIn('appointment_id', $affectedIds)->update([
                     'is_affected_by_leave' => true,
                 ]);
 
@@ -109,7 +116,37 @@ class AdminScheduleService
             return [
                 'schedule' => $lockedSchedule->fresh(['doctor.user', 'doctor.specialty', 'clinic']),
                 'affected_count' => $affectedCount,
+                'affected_ids' => $affectedIds->all(),
             ];
         });
+
+        if (! empty($result['affected_ids'])) {
+            $affectedAppointments = Appointment::with(['patient', 'doctor.user'])
+                ->whereIn('appointment_id', $result['affected_ids'])
+                ->get();
+
+            $receptionists = User::whereHas('role', fn ($q) => $q->where('role_name', Role::ROLE_RECEPTIONIST))
+                ->where('is_active', true)
+                ->get();
+
+            foreach ($affectedAppointments as $affectedAppointment) {
+                NotificationDispatcher::send(
+                    $affectedAppointment->patient,
+                    new DoctorDayOffAffectedNotification($affectedAppointment, false)
+                );
+
+                foreach ($receptionists as $receptionist) {
+                    NotificationDispatcher::send(
+                        $receptionist,
+                        new DoctorDayOffAffectedNotification($affectedAppointment, true)
+                    );
+                }
+            }
+        }
+
+        return [
+            'schedule' => $result['schedule'],
+            'affected_count' => $result['affected_count'],
+        ];
     }
 }

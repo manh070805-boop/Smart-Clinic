@@ -51,6 +51,7 @@ class Appointment extends Model
         'leave_contacted_by',
         'leave_support_note',
         'rescheduled_at',
+        'reminder_sent_at',
     ];
 
     protected function casts(): array
@@ -60,6 +61,7 @@ class Appointment extends Model
             'is_affected_by_leave' => 'boolean',
             'leave_contacted_at' => 'datetime',
             'rescheduled_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
             'queue_number' => 'integer',
         ];
     }

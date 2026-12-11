@@ -197,7 +197,7 @@
 
 ### ✨ PHASE 6: Mở rộng Nghiệp vụ & Trải nghiệm Phòng khám Thông minh (Task 13 – Task 16)
 
-#### [ ] `Task 13` — Hệ thống Thông báo Tự động (In-app Notifications & Email)
+#### [x] `Task 13` — Hệ thống Thông báo Tự động (In-app Notifications & Email)
 - **Mục tiêu:** Tự động gửi thông báo trong ứng dụng (chuông thông báo) và qua Email cho bệnh nhân trong các sự kiện quan trọng: đặt lịch thành công, hủy/đổi lịch, bác sĩ nghỉ đột xuất và nhắc lịch trước giờ khám.
 - **File tác động dự kiến:**
   - Migration bảng `notifications` (`php artisan make:notifications-table`).
@@ -253,7 +253,7 @@
 | **T5.1** | Feature Tests Phân quyền RBAC (`PQ01`–`PQ07`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
 | **T5.2** | Feature Tests Quy tắc Lịch hẹn & Trạng thái (`LH01`–`LH17`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
 | **T5.3** | Format code (`Pint`), Kiểm thử toàn trình & Kịch bản Demo bảo vệ đồ án | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
-| **Task 13** | Hệ thống Thông báo Tự động (In-app Notifications & Email) | Phase 6 | 🟠 Cao | ⏳ Chờ thực hiện |
+| **Task 13** | Hệ thống Thông báo Tự động (In-app Notifications & Email) | Phase 6 | 🟠 Cao | ✅ Hoàn thành |
 | **Task 14** | Trang chủ Công khai & Tra cứu Chuyên khoa / Bác sĩ / Lịch trống | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
 | **Task 15** | Hồ sơ Bệnh sử (Lịch sử Khám của Bệnh nhân trên Màn hình Bác sĩ) | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |
 | **Task 16** | Đặt lịch Vãng lai tại Quầy (Walk-in Booking cho Lễ tân) | Phase 6 | 🟡 Trung bình | ⏳ Chờ thực hiện |

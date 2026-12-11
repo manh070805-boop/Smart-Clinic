@@ -307,6 +307,9 @@
                     {{ $roleLabel }}
                 </span>
 
+                <!-- Notification Bell -->
+                <x-notification-bell />
+
                 <!-- Dark/Light Theme Button (TailAdmin) -->
                 <button type="button"
                     @click="$store.theme.toggle()"

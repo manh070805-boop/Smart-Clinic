@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Notifications\AppointmentBookedNotification;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +79,7 @@ class AppointmentBookingService
             ]);
         }
 
-        return DB::transaction(function () use ($patient, $scheduleId, $symptomDescription, $aiExtractedData) {
+        $result = DB::transaction(function () use ($patient, $scheduleId, $symptomDescription, $aiExtractedData) {
             // Khóa bản ghi khung giờ ở tầng DB để chống Race Condition (LH05)
             /** @var Schedule|null $schedule */
             $schedule = Schedule::with(['doctor.specialty', 'clinic'])
@@ -188,6 +189,15 @@ class AppointmentBookingService
                 'is_duplicate_request' => false,
             ];
         });
+
+        if (! $result['is_duplicate_request']) {
+            NotificationDispatcher::send(
+                $patient,
+                new AppointmentBookedNotification($result['appointment'])
+            );
+        }
+
+        return $result;
     }
 
     /**
