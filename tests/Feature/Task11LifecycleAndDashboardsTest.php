@@ -277,7 +277,8 @@ class Task11LifecycleAndDashboardsTest extends TestCase
         $this->actingAs($doctorUser)->get(route('doctor.dashboard'))
             ->assertStatus(200)
             ->assertSee('SC-DASH-LIVE1')
-            ->assertSee('15:00–15:30');
+            ->assertSee('Thứ tự hàng đợi chờ khám (Theo STT)')
+            ->assertSee('STT #1');
 
         // Phiếu hẹn điện tử hiển thị đúng trạng thái thực tế "Đã tiếp nhận" + STT #1 thay vì hardcoded "Chờ tiếp nhận"
         $this->actingAs($patient)->get(route('patient.booking.receipt', Appointment::where('appointment_code', 'SC-DASH-LIVE1')->firstOrFail()))

@@ -9,7 +9,7 @@
                         </path>
                     </svg>
                 </span>
-                Quản Lý Danh Mục Y Tế (UC_A02)
+                Quản Lý Danh Mục Y Tế
             </h2>
             <a href="{{ route('admin.dashboard') }}"
                 class="px-4 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-sm font-semibold rounded-xl transition">

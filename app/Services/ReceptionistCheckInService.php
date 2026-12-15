@@ -136,16 +136,13 @@ class ReceptionistCheckInService
 
             $dateString = Carbon::parse($lockedAppointment->appointment_date)->format('Y-m-d');
 
-            $maxQueueNumber = Appointment::whereDate('appointment_date', $dateString)
-                ->where('doctor_id', $lockedAppointment->doctor_id)
-                ->lockForUpdate()
-                ->max('queue_number');
-
-            $nextQueueNumber = ((int) $maxQueueNumber) + 1;
+            // Giữ nguyên STT đã bốc lúc đăng ký online để người đăng ký trước luôn giữ quyền ưu tiên; chỉ cấp mới nếu phiếu cũ chưa có STT
+            $assignedQueueNumber = $lockedAppointment->queue_number
+                ?? Appointment::nextQueueNumberForDoctorDate((int) $lockedAppointment->doctor_id, $dateString);
 
             $lockedAppointment->update([
                 'status' => Appointment::STATUS_CHECKED_IN,
-                'queue_number' => $nextQueueNumber,
+                'queue_number' => $assignedQueueNumber,
             ]);
 
             AuditLogService::record(
@@ -153,8 +150,8 @@ class ReceptionistCheckInService
                 targetType: 'Appointment',
                 targetId: $lockedAppointment->appointment_id,
                 oldValues: ['status' => Appointment::STATUS_PENDING],
-                newValues: ['status' => Appointment::STATUS_CHECKED_IN, 'queue_number' => $nextQueueNumber],
-                note: "Lễ tân tiếp nhận {$lockedAppointment->appointment_code} (STT #{$nextQueueNumber}).",
+                newValues: ['status' => Appointment::STATUS_CHECKED_IN, 'queue_number' => $assignedQueueNumber],
+                note: "Lễ tân tiếp nhận {$lockedAppointment->appointment_code} (STT #{$assignedQueueNumber}).",
                 actor: $actor
             );
 

@@ -55,6 +55,9 @@ class CheckInController extends Controller
         $doctors = Doctor::with(['user', 'specialty'])->orderBy('doctor_id')->get();
         $today = Carbon::today();
         $walkInSchedules = Schedule::with(['doctor.user', 'doctor.specialty', 'clinic'])
+            ->withCount([
+                'appointments as active_appointments_count' => fn ($q) => $q->active(),
+            ])
             ->where('status', Schedule::STATUS_AVAILABLE)
             ->where('is_day_off', false)
             ->whereDate('work_date', '>=', $today->toDateString())
@@ -71,12 +74,41 @@ class CheckInController extends Controller
             'start_time' => substr((string) $ws->start_time, 0, 5),
             'end_time' => substr((string) $ws->end_time, 0, 5),
             'period' => substr((string) $ws->start_time, 0, 5) < '12:00' ? 'morning' : 'afternoon',
+            'remaining_slots' => max(0, (int) $ws->max_patients - (int) $ws->active_appointments_count),
             'doctor_id' => $ws->doctor_id,
             'doctor_name' => trim(($ws->doctor?->degree ? $ws->doctor->degree.' ' : '').($ws->doctor?->user?->name ?? 'Bác sĩ')),
             'specialty_id' => $ws->doctor?->specialty_id,
             'specialty_name' => $ws->doctor?->specialty?->specialty_name ?? 'Đa khoa',
             'clinic_name' => $ws->clinic?->clinic_name ?? 'Smart Clinic',
         ])->values();
+
+        // Tổng hợp theo (Bác sĩ + Ngày khám) để Lễ tân bốc số thứ tự trực tiếp theo Cách A (không cần chọn khung giờ 30 phút)
+        $walkInMaxQueues = Appointment::whereDate('appointment_date', '>=', $today->toDateString())
+            ->whereDate('appointment_date', '<=', $today->copy()->addDays(7)->toDateString())
+            ->selectRaw('doctor_id, DATE(appointment_date) as work_date, MAX(queue_number) as max_queue')
+            ->groupBy('doctor_id', 'work_date')
+            ->get()
+            ->mapWithKeys(fn ($row) => [$row->doctor_id.'|'.$row->work_date => (int) ($row->max_queue ?? 0)]);
+
+        $walkInDayOptions = $walkInSlotsData
+            ->filter(fn (array $slot) => $slot['remaining_slots'] > 0)
+            ->groupBy(fn (array $slot) => $slot['doctor_id'].'|'.$slot['work_date'])
+            ->map(function ($group, $key) use ($walkInMaxQueues) {
+                $first = $group->first();
+
+                return [
+                    'doctor_id' => $first['doctor_id'],
+                    'doctor_name' => $first['doctor_name'],
+                    'specialty_id' => $first['specialty_id'],
+                    'specialty_name' => $first['specialty_name'],
+                    'clinic_name' => $first['clinic_name'],
+                    'work_date' => $first['work_date'],
+                    'work_date_label' => $first['work_date_label'],
+                    'remaining_slots' => (int) $group->sum('remaining_slots'),
+                    'next_queue_number' => ((int) ($walkInMaxQueues[$key] ?? 0)) + 1,
+                ];
+            })
+            ->values();
 
         return view('receptionist.check-in', [
             'appointments' => $appointments,
@@ -85,6 +117,7 @@ class CheckInController extends Controller
             'doctors' => $doctors,
             'walkInSchedules' => $walkInSchedules,
             'walkInSlotsData' => $walkInSlotsData,
+            'walkInDayOptions' => $walkInDayOptions,
             'selectedDate' => $selectedDate,
             'search' => $search,
             'selectedStatus' => $selectedStatus,
@@ -222,7 +255,9 @@ class CheckInController extends Controller
     public function storeWalkIn(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
-            'schedule_id' => ['required', 'integer', 'exists:schedules,schedule_id'],
+            'schedule_id' => ['nullable', 'required_without_all:doctor_id,work_date', 'integer', 'exists:schedules,schedule_id'],
+            'doctor_id' => ['nullable', 'required_without:schedule_id', 'integer', 'exists:doctors,doctor_id'],
+            'work_date' => ['nullable', 'required_without:schedule_id', 'date_format:Y-m-d'],
             'name' => ['required', 'string', 'max:255'],
             'cccd' => ['required', 'string', 'regex:/^\d{12}$/'],
             'phone' => ['required', 'string', 'regex:/^0\d{9,10}$/'],
@@ -231,7 +266,9 @@ class CheckInController extends Controller
             'symptom_description' => ['nullable', 'string', 'max:1000'],
             'check_in_now' => ['nullable', 'boolean'],
         ], [
-            'schedule_id.required' => 'Vui lòng chọn khung giờ khám còn trống.',
+            'schedule_id.required_without_all' => 'Vui lòng chọn bác sĩ và ngày khám còn lượt tiếp nhận.',
+            'doctor_id.required_without' => 'Vui lòng chọn bác sĩ phụ trách.',
+            'work_date.required_without' => 'Vui lòng chọn ngày khám.',
             'name.required' => 'Vui lòng nhập họ tên bệnh nhân.',
             'cccd.required' => 'Vui lòng nhập số CCCD 12 chữ số.',
             'cccd.regex' => 'Số CCCD phải gồm đúng 12 chữ số.',
@@ -249,9 +286,9 @@ class CheckInController extends Controller
             ? Carbon::parse($appointment->appointment_date)
             : null;
 
-        $statusNotice = $appointment->queue_number
+        $statusNotice = $appointment->status === Appointment::STATUS_CHECKED_IN
             ? "Đã tiếp nhận ngay — STT #{$appointment->queue_number}"
-            : 'Trạng thái Chờ tiếp nhận';
+            : "Trạng thái Chờ tiếp nhận — STT #{$appointment->queue_number}";
 
         $message = "Đã tạo lịch vãng lai {$appointment->appointment_code} cho {$appointment->patient?->name} ({$statusNotice}).";
 

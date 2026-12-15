@@ -35,11 +35,30 @@ class DashboardController extends Controller
             ->whereNull('leave_contacted_at')
             ->count();
 
+        $upcomingAppointments = Appointment::with(['patient', 'doctor.user', 'doctor.specialty'])
+            ->whereIn('status', [Appointment::STATUS_PENDING, Appointment::STATUS_CHECKED_IN])
+            ->whereDate('appointment_date', '>=', $today)
+            ->orderBy('appointment_date')
+            ->orderBy('start_time')
+            ->limit(7)
+            ->get();
+
+        $urgentLeaveAppointments = Appointment::with(['patient', 'doctor.user'])
+            ->where('is_affected_by_leave', true)
+            ->where('status', Appointment::STATUS_PENDING)
+            ->whereNull('leave_contacted_at')
+            ->orderBy('appointment_date')
+            ->orderBy('start_time')
+            ->limit(5)
+            ->get();
+
         return view('dashboards.receptionist', [
             'todayLabel' => Carbon::today()->format('d/m/Y'),
             'summary' => $summary,
             'noShowEligibleCount' => $noShowEligibleCount,
             'uncontactedLeaveCount' => $uncontactedLeaveCount,
+            'upcomingAppointments' => $upcomingAppointments,
+            'urgentLeaveAppointments' => $urgentLeaveAppointments,
         ]);
     }
 }

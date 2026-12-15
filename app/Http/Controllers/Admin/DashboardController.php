@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\AuditLog;
 use App\Models\Doctor;
 use App\Models\Schedule;
 use App\Models\Specialty;
@@ -101,6 +102,11 @@ class DashboardController extends Controller
             ['key' => 'cancelled', 'label' => 'Đã hủy / Vắng', 'count' => $cancelled, 'stroke' => '#e11d48', 'dot' => 'bg-rose-600'],
         ]);
 
+        $recentLogs = AuditLog::with('actor.role')
+            ->latest('id')
+            ->limit(6)
+            ->get();
+
         return view('dashboards.admin', [
             'period' => $period,
             'periodLabels' => self::PERIOD_LABELS,
@@ -125,6 +131,7 @@ class DashboardController extends Controller
             ],
             'specialtyStats' => $specialtyStats,
             'statusChartSegments' => $statusChartSegments,
+            'recentLogs' => $recentLogs,
         ]);
     }
 

@@ -47,17 +47,17 @@
                                     d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
                                     clip-rule="evenodd"></path>
                             </svg>
-                            <span>Hồ sơ chưa có CCCD — Bấm vào đây để cập nhật (SC03)</span>
+                            <span>Hồ sơ chưa có CCCD — Bấm vào đây để cập nhật</span>
                         </a>
                     @endif
                 </div>
             </div>
 
-            <!-- Cảnh báo lịch bị ảnh hưởng nghỉ đột xuất (LH16) -->
+            <!-- Cảnh báo lịch bị ảnh hưởng nghỉ đột xuất -->
             @if (($stats['affected_by_leave'] ?? 0) > 0)
                 <div class="p-4 sm:p-5 bg-rose-50 border border-rose-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
                     <div class="text-sm text-rose-900">
-                        <strong class="font-bold">⚠ Thông báo khẩn (LH16):</strong>
+                        <strong class="font-bold">⚠ Thông báo khẩn:</strong>
                         Bạn có <strong>{{ $stats['affected_by_leave'] }}</strong> lịch hẹn bị ảnh hưởng do bác sĩ nghỉ đột xuất. Bạn được miễn mốc 2 giờ để đổi hoặc hủy ngay lập tức.
                     </div>
                     <a href="{{ route('patient.appointments.index') }}"
@@ -169,7 +169,7 @@
                         </svg>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <h4 class="font-display font-bold text-lg text-slate-900 group-hover:text-emerald-700 transition">Đặt Lịch Khám (UC_P04)</h4>
+                        <h4 class="font-display font-bold text-lg text-slate-900 group-hover:text-emerald-700 transition">Đặt Lịch Khám</h4>
                         <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 shrink-0">Mở ngay &rarr;</span>
                     </div>
                     <p class="text-sm text-slate-600 mt-2 leading-relaxed">Khai báo triệu chứng để AI hỗ trợ gợi ý chuyên khoa hoặc tự chọn bác sĩ và khung giờ khám còn trống.</p>
@@ -185,7 +185,7 @@
                         </svg>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <h4 class="font-display font-bold text-lg text-slate-900 group-hover:text-teal-700 transition">Phiếu Hẹn Của Tôi (UC_P05)</h4>
+                        <h4 class="font-display font-bold text-lg text-slate-900 group-hover:text-teal-700 transition">Phiếu Hẹn Của Tôi</h4>
                         <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 shrink-0">Xem ngay &rarr;</span>
                     </div>
                     <p class="text-sm text-slate-600 mt-2 leading-relaxed">Xem mã phiếu hẹn QR điện tử, trạng thái tiếp nhận và kết quả khám bệnh đã thực hiện.</p>
@@ -201,7 +201,7 @@
                         </svg>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <h4 class="font-display font-bold text-lg text-slate-900 group-hover:text-amber-700 transition">Hủy &amp; Đổi Lịch Khám (UC_P06)</h4>
+                        <h4 class="font-display font-bold text-lg text-slate-900 group-hover:text-amber-700 transition">Hủy &amp; Đổi Lịch Khám</h4>
                         <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 shrink-0">Quản lý &rarr;</span>
                     </div>
                     <p class="text-sm text-slate-600 mt-2 leading-relaxed">Đổi sang khung giờ khác cùng chuyên khoa hoặc hủy lịch trực tuyến nếu còn trước giờ khám tối thiểu 2 giờ.</p>

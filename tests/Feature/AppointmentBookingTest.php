@@ -90,7 +90,7 @@ class AppointmentBookingTest extends TestCase
         $this->assertNotNull($appointment);
         $this->assertEquals(Appointment::STATUS_PENDING, $appointment->status);
         $this->assertStringStartsWith('SC-', $appointment->appointment_code);
-        $this->assertNull($appointment->queue_number);
+        $this->assertSame(1, $appointment->queue_number);
 
         $response->assertRedirect(route('patient.booking.receipt', $appointment));
 
@@ -249,5 +249,80 @@ class AppointmentBookingTest extends TestCase
         $this->actingAs($patient2)
             ->get(route('patient.booking.receipt', $appointment))
             ->assertStatus(403);
+    }
+
+    public function test_online_and_walk_in_share_sequential_queue_order_and_preserve_priority_on_checkin(): void
+    {
+        $patient1 = User::where('email', 'patient1@smartclinic.vn')->firstOrFail();
+        $patient2 = User::where('email', 'patient2@smartclinic.vn')->firstOrFail();
+        $patient2->update([
+            'cccd' => '038204008811',
+            'phone' => '0908881122',
+            'dob' => '1997-04-12',
+        ]);
+        $receptionist = User::where('email', 'receptionist@smartclinic.vn')->firstOrFail();
+        $doctorUser = User::where('email', 'bs.nguyenvana@smartclinic.vn')->firstOrFail();
+        $doctor = $doctorUser->doctor;
+        $tomorrow = Carbon::tomorrow('Asia/Ho_Chi_Minh')->toDateString();
+
+        // Mở 3 suất trong ngày cho bác sĩ (không cần bệnh nhân chọn từng khung giờ)
+        $this->createSchedule($doctor, $tomorrow, '08:00:00', '08:30:00');
+        $this->createSchedule($doctor, $tomorrow, '08:30:00', '09:00:00');
+        $this->createSchedule($doctor, $tomorrow, '09:00:00', '09:30:00');
+
+        // 0. API schedules trả về queue_summary (next_queue_number = 1, remaining_slots = 3)
+        $this->actingAs($patient1)
+            ->getJson(route('patient.booking.schedules', ['doctor_id' => $doctor->doctor_id, 'work_date' => $tomorrow]))
+            ->assertOk()
+            ->assertJsonPath('queue_summary.next_queue_number', 1)
+            ->assertJsonPath('queue_summary.remaining_slots', 3)
+            ->assertJsonPath('queue_summary.is_bookable', true);
+
+        // 1. Bệnh nhân 1 đăng ký trên web theo Bác sĩ + Ngày (Cách A) -> nhận STT #1
+        $this->actingAs($patient1)->post(route('patient.booking.store'), [
+            'doctor_id' => $doctor->doctor_id,
+            'work_date' => $tomorrow,
+            'symptom_description' => 'Đau bụng nhẹ',
+        ])->assertRedirect();
+
+        $apptOnlineFirst = Appointment::where('patient_id', $patient1->id)->firstOrFail();
+        $this->assertSame(1, $apptOnlineFirst->queue_number);
+        $this->assertSame(Appointment::STATUS_PENDING, $apptOnlineFirst->status);
+
+        // 2. Khách vãng lai đăng ký tại quầy theo Bác sĩ + Ngày (không cần schedule_id) -> nhận STT #2
+        $this->actingAs($receptionist)->postJson(route('receptionist.walk-in.store'), [
+            'doctor_id' => $doctor->doctor_id,
+            'work_date' => $tomorrow,
+            'name' => 'Khách Vãng Lai Số 2',
+            'cccd' => '038204009922',
+            'phone' => '0907776655',
+            'dob' => '1994-07-07',
+            'check_in_now' => true,
+        ])->assertCreated();
+
+        $walkInPatient = User::where('cccd', '038204009922')->firstOrFail();
+        $apptWalkInSecond = Appointment::where('patient_id', $walkInPatient->id)->firstOrFail();
+        $this->assertSame(2, $apptWalkInSecond->queue_number);
+        $this->assertSame(Appointment::STATUS_CHECKED_IN, $apptWalkInSecond->status);
+
+        // 3. Bệnh nhân 2 đăng ký web sau -> nhận STT #3
+        $this->actingAs($patient2)->post(route('patient.booking.store'), [
+            'doctor_id' => $doctor->doctor_id,
+            'work_date' => $tomorrow,
+        ])->assertRedirect();
+        $apptOnlineThird = Appointment::where('patient_id', $patient2->id)->firstOrFail();
+        $this->assertSame(3, $apptOnlineThird->queue_number);
+
+        // 4. Khi Bệnh nhân 1 đến quầy Check-in -> vẫn GIỮ NGUYÊN STT #1 (ưu tiên trước vãng lai #2)
+        $this->actingAs($receptionist)->post(route('receptionist.appointments.check-in', $apptOnlineFirst))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1, $apptOnlineFirst->fresh()->queue_number);
+        $this->assertSame(Appointment::STATUS_CHECKED_IN, $apptOnlineFirst->fresh()->status);
+
+        // 5. Trên Dashboard Bác sĩ, hàng đợi chờ khám ưu tiên đúng thứ tự #1 trước #2
+        $dashboard = $this->actingAs($doctorUser)->get(route('doctor.dashboard'));
+        $dashboard->assertOk()
+            ->assertViewHas('nextCheckedIn', fn ($next) => $next && $next->appointment_id === $apptOnlineFirst->appointment_id)
+            ->assertViewHas('upcomingWaiting', fn ($list) => $list->pluck('queue_number')->values()->all() === [1, 2]);
     }
 }

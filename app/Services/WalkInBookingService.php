@@ -52,38 +52,79 @@ class WalkInBookingService
 
         $result = DB::transaction(function () use ($actor, $data, $cccd, $phone, $name, $dob, $rawEmail, $symptom, $checkInNow) {
             /** @var Schedule|null $schedule */
-            $schedule = Schedule::with(['doctor.user', 'doctor.specialty', 'clinic'])
-                ->where('schedule_id', (int) $data['schedule_id'])
-                ->lockForUpdate()
-                ->first();
+            $schedule = null;
+            $activeCount = 0;
 
-            if (! $schedule) {
-                throw ValidationException::withMessages([
-                    'schedule_id' => 'Khung giờ khám không tồn tại.',
-                ]);
-            }
+            if (! empty($data['schedule_id'])) {
+                $schedule = Schedule::with(['doctor.user', 'doctor.specialty', 'clinic'])
+                    ->where('schedule_id', (int) $data['schedule_id'])
+                    ->lockForUpdate()
+                    ->first();
 
-            if ($schedule->is_day_off || $schedule->status === Schedule::STATUS_CANCELLED) {
-                throw ValidationException::withMessages([
-                    'schedule_id' => 'Khung giờ này thuộc ca nghỉ đột xuất hoặc đã đóng (LH04).',
-                ]);
-            }
+                if (! $schedule) {
+                    throw ValidationException::withMessages([
+                        'schedule_id' => 'Khung giờ khám không tồn tại.',
+                    ]);
+                }
 
-            if ($schedule->work_date && $schedule->work_date->lt(Carbon::today())) {
-                throw ValidationException::withMessages([
-                    'schedule_id' => 'Không thể tạo lịch vãng lai cho ngày trong quá khứ (LH03).',
-                ]);
-            }
+                if ($schedule->is_day_off || $schedule->status === Schedule::STATUS_CANCELLED) {
+                    throw ValidationException::withMessages([
+                        'schedule_id' => 'Khung giờ này thuộc ca nghỉ đột xuất hoặc đã đóng (LH04).',
+                    ]);
+                }
 
-            $activeCount = Appointment::where('schedule_id', $schedule->schedule_id)
-                ->active()
-                ->lockForUpdate()
-                ->count();
+                if ($schedule->work_date && $schedule->work_date->lt(Carbon::today())) {
+                    throw ValidationException::withMessages([
+                        'schedule_id' => 'Không thể tạo lịch vãng lai cho ngày trong quá khứ (LH03).',
+                    ]);
+                }
 
-            if ($schedule->status === Schedule::STATUS_FULL || $activeCount >= $schedule->max_patients) {
-                throw ValidationException::withMessages([
-                    'schedule_id' => 'Khung giờ này vừa đầy chỗ (LH05). Vui lòng chọn khung giờ khác.',
-                ]);
+                $activeCount = Appointment::where('schedule_id', $schedule->schedule_id)
+                    ->active()
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($schedule->status === Schedule::STATUS_FULL || $activeCount >= $schedule->max_patients) {
+                    throw ValidationException::withMessages([
+                        'schedule_id' => 'Khung giờ này vừa đầy chỗ (LH05). Vui lòng chọn khung giờ khác.',
+                    ]);
+                }
+            } else {
+                $targetDoctorId = (int) ($data['doctor_id'] ?? 0);
+                $targetWorkDate = trim((string) ($data['work_date'] ?? ''));
+
+                if ($targetWorkDate !== '' && Carbon::parse($targetWorkDate)->lt(Carbon::today())) {
+                    throw ValidationException::withMessages([
+                        'work_date' => 'Không thể tạo lịch vãng lai cho ngày trong quá khứ (LH03).',
+                    ]);
+                }
+
+                $candidates = Schedule::with(['doctor.user', 'doctor.specialty', 'clinic'])
+                    ->where('doctor_id', $targetDoctorId)
+                    ->whereDate('work_date', $targetWorkDate)
+                    ->where('status', Schedule::STATUS_AVAILABLE)
+                    ->where('is_day_off', false)
+                    ->orderBy('start_time')
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($candidates as $candidate) {
+                    $cnt = Appointment::where('schedule_id', $candidate->schedule_id)
+                        ->active()
+                        ->lockForUpdate()
+                        ->count();
+                    if ($cnt < $candidate->max_patients) {
+                        $schedule = $candidate;
+                        $activeCount = $cnt;
+                        break;
+                    }
+                }
+
+                if (! $schedule) {
+                    throw ValidationException::withMessages([
+                        'work_date' => 'Bác sĩ không còn lượt tiếp nhận trống trong ngày đã chọn. Vui lòng chọn bác sĩ hoặc ngày khác.',
+                    ]);
+                }
             }
 
             // Tìm bệnh nhân theo CCCD trước; nếu chưa có nhưng trùng Email của tài khoản Patient chưa có CCCD thì tự gắn & hoàn thiện hồ sơ
@@ -154,17 +195,9 @@ class WalkInBookingService
                 ]);
             }
 
-            $queueNumber = null;
-            $status = Appointment::STATUS_PENDING;
-
-            if ($checkInNow) {
-                $maxQueue = Appointment::whereDate('appointment_date', $dateString)
-                    ->where('doctor_id', $schedule->doctor_id)
-                    ->lockForUpdate()
-                    ->max('queue_number');
-                $queueNumber = ((int) $maxQueue) + 1;
-                $status = Appointment::STATUS_CHECKED_IN;
-            }
+            // Luôn bốc STT kế tiếp ngay lúc tạo phiếu vãng lai (chung 1 dãy số thứ tự với đơn đặt online)
+            $queueNumber = Appointment::nextQueueNumberForDoctorDate((int) $schedule->doctor_id, $dateString);
+            $status = $checkInNow ? Appointment::STATUS_CHECKED_IN : Appointment::STATUS_PENDING;
 
             $code = $this->generateUniqueCode($schedule->work_date);
 

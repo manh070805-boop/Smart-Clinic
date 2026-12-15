@@ -22,6 +22,7 @@ class AuditLog extends Model
         'appointment.leave_contacted' => 'Liên hệ hỗ trợ nghỉ đột xuất',
         'appointment.exam_started' => 'Bắt đầu khám',
         'appointment.exam_completed' => 'Hoàn tất khám',
+        'appointment.transferred_specialty' => 'Chuyển chuyên khoa',
         'schedule.day_off' => 'Đánh dấu nghỉ đột xuất',
         'user.created' => 'Tạo tài khoản',
         'user.role_updated' => 'Cập nhật phân quyền',

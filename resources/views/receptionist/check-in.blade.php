@@ -23,30 +23,29 @@
     <div class="py-8" x-data="{
         activeTab: @js($activeTab),
         walkInModalOpen: @js((bool) old('walk_in_form')),
-        walkInSlots: @js($walkInSlotsData),
+        walkInDays: @js($walkInDayOptions ?? []),
         walkInSpecialtyId: '',
-        walkInDoctorId: '',
-        walkInDate: '',
-        walkInScheduleId: @js((string) old('schedule_id', '')),
+        walkInDoctorId: @js((string) old('doctor_id', '')),
+        walkInDate: @js((string) old('work_date', '')),
 
         init() {
             this.initWalkInPicker();
         },
 
         initWalkInPicker() {
-            if (this.walkInSlots.length === 0) return;
+            if (this.walkInDays.length === 0) return;
 
-            if (this.walkInScheduleId) {
-                const existing = this.walkInSlots.find(s => String(s.schedule_id) === String(this.walkInScheduleId));
+            if (this.walkInDoctorId && this.walkInDate) {
+                const existing = this.walkInDays.find(d =>
+                    String(d.doctor_id) === String(this.walkInDoctorId) && d.work_date === this.walkInDate
+                );
                 if (existing) {
                     this.walkInSpecialtyId = String(existing.specialty_id || '');
-                    this.walkInDoctorId = String(existing.doctor_id || '');
-                    this.walkInDate = existing.work_date || '';
                     return;
                 }
             }
 
-            const first = this.walkInSlots[0];
+            const first = this.walkInDays[0];
             this.walkInSpecialtyId = String(first.specialty_id || '');
             this.walkInDoctorId = String(first.doctor_id || '');
             this.walkInDate = first.work_date || '';
@@ -54,7 +53,7 @@
 
         get walkInSpecialties() {
             const seen = new Map();
-            for (const s of this.walkInSlots) {
+            for (const s of this.walkInDays) {
                 const key = String(s.specialty_id || '');
                 if (key && !seen.has(key)) {
                     seen.set(key, { id: key, name: s.specialty_name });
@@ -65,7 +64,7 @@
 
         get walkInDoctors() {
             const seen = new Map();
-            for (const s of this.walkInSlots) {
+            for (const s of this.walkInDays) {
                 if (this.walkInSpecialtyId && String(s.specialty_id) !== String(this.walkInSpecialtyId)) continue;
                 const key = String(s.doctor_id || '');
                 if (key && !seen.has(key)) {
@@ -77,7 +76,7 @@
 
         get walkInDates() {
             const seen = new Map();
-            for (const s of this.walkInSlots) {
+            for (const s of this.walkInDays) {
                 if (this.walkInSpecialtyId && String(s.specialty_id) !== String(this.walkInSpecialtyId)) continue;
                 if (this.walkInDoctorId && String(s.doctor_id) !== String(this.walkInDoctorId)) continue;
                 if (s.work_date && !seen.has(s.work_date)) {
@@ -87,24 +86,11 @@
             return Array.from(seen.values());
         },
 
-        get filteredWalkInSlots() {
-            return this.walkInSlots.filter(s =>
-                (!this.walkInSpecialtyId || String(s.specialty_id) === String(this.walkInSpecialtyId)) &&
-                (!this.walkInDoctorId || String(s.doctor_id) === String(this.walkInDoctorId)) &&
-                (!this.walkInDate || s.work_date === this.walkInDate)
-            );
-        },
-
-        get walkInMorningSlots() {
-            return this.filteredWalkInSlots.filter(s => s.period === 'morning');
-        },
-
-        get walkInAfternoonSlots() {
-            return this.filteredWalkInSlots.filter(s => s.period === 'afternoon');
-        },
-
-        get selectedWalkInSlot() {
-            return this.walkInSlots.find(s => String(s.schedule_id) === String(this.walkInScheduleId)) || null;
+        get selectedWalkInDay() {
+            return this.walkInDays.find(d =>
+                String(d.doctor_id) === String(this.walkInDoctorId) &&
+                d.work_date === this.walkInDate
+            ) || null;
         },
 
         onWalkInSpecialtyChange() {
@@ -118,7 +104,6 @@
             if (!dates.some(d => d.value === this.walkInDate)) {
                 this.walkInDate = dates.length > 0 ? dates[0].value : '';
             }
-            this.walkInScheduleId = '';
         },
 
         qrModalOpen: false,
@@ -366,27 +351,27 @@
 
             <!-- Khối Quét QR Tiếp Nhận Nhanh 1 bước tại quầy (Cách 2 song song thủ công — UC_R02) -->
             <div class="bg-gradient-to-r from-emerald-50/90 via-white to-teal-50/80 p-5 rounded-2xl shadow-theme-xs border border-emerald-200/80">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2">
+                <div class="flex flex-col gap-4">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white whitespace-nowrap">
                                 CÁCH 2 · TIẾP NHẬN NHANH 1 BƯỚC
                             </span>
                             <h3 class="font-display font-bold text-base text-gray-900">Quét Mã QR Phiếu Hẹn Để Tiếp Nhận Ngay</h3>
                         </div>
-                        <p class="text-xs text-gray-600">
+                        <p class="text-xs text-gray-600 leading-relaxed">
                             Dùng máy quét mã vạch/QR USB, bật Camera laptop/điện thoại hoặc chọn ảnh chụp phiếu QR — hệ thống tự động đổi trạng thái sang <strong>Đã tiếp nhận (Check-in)</strong> và cấp <strong>STT hàng đợi</strong> ngay lập tức.
                         </p>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-emerald-100/90">
                         <form method="POST" action="{{ route('receptionist.checkin.qr') }}"
-                            class="flex items-center gap-2 w-full sm:w-auto">
+                            class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
                             @csrf
                             <label for="qr_code_input" class="sr-only">Mã QR phiếu hẹn</label>
                             <input type="text" id="qr_code_input" name="qr_code" x-model="qrCodeInput" required
                                 placeholder="Quét hoặc dán mã SC-..."
-                                class="w-full sm:w-56 rounded-xl border-emerald-300 text-sm font-mono focus:border-emerald-500 focus:ring-emerald-500 bg-white">
+                                class="w-full sm:w-64 rounded-xl border-emerald-300 text-sm font-mono focus:border-emerald-500 focus:ring-emerald-500 bg-white">
                             <button type="submit"
                                 class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition whitespace-nowrap">
                                 ✓ Tiếp nhận QR
@@ -411,7 +396,7 @@
                         </label>
 
                         <button type="button" @click="walkInModalOpen = true"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition whitespace-nowrap">
+                            class="sm:ml-auto inline-flex items-center gap-1.5 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition whitespace-nowrap">
                             + Đặt lịch vãng lai (Walk-in)
                         </button>
                     </div>
@@ -437,7 +422,8 @@
                     <form method="POST" action="{{ route('receptionist.walk-in.store') }}" class="p-6 space-y-4 overflow-y-auto">
                         @csrf
                         <input type="hidden" name="walk_in_form" value="1">
-                        <input type="hidden" name="schedule_id" :value="walkInScheduleId" required>
+                        <input type="hidden" name="doctor_id" :value="walkInDoctorId" required>
+                        <input type="hidden" name="work_date" :value="walkInDate" required>
 
                         @if ($errors->any() && old('walk_in_form'))
                             <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs space-y-1">
@@ -450,14 +436,15 @@
                             </div>
                         @endif
 
-                        <!-- Bước 1: Bộ chọn Chuyên khoa -> Bác sĩ -> Ngày -> Lưới khung giờ trực quan -->
+                        <!-- Bước 1: Chọn Chuyên khoa -> Bác sĩ -> Ngày khám để bốc số thứ tự (Cách A) -->
                         <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                                    1. Chọn Bác sĩ &amp; Khung giờ khám trống *
+                                    1. Chọn Khoa, Bác sĩ &amp; Ngày bốc số *
                                 </span>
-                                <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full"
-                                    x-text="filteredWalkInSlots.length + ' khung giờ trống'"></span>
+                                <span x-show="selectedWalkInDay"
+                                    class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full font-mono"
+                                    x-text="selectedWalkInDay ? ('STT tiếp theo: #' + selectedWalkInDay.next_queue_number) : ''"></span>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -482,7 +469,7 @@
                                 </div>
                                 <div>
                                     <label for="walkin_date" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Ngày khám</label>
-                                    <select id="walkin_date" x-model="walkInDate" @change="walkInScheduleId = ''"
+                                    <select id="walkin_date" x-model="walkInDate"
                                         class="w-full rounded-xl border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:border-amber-500 focus:ring-amber-500">
                                         <template x-for="d in walkInDates" :key="d.value">
                                             <option :value="d.value" :selected="d.value === walkInDate" x-text="d.label"></option>
@@ -491,59 +478,23 @@
                                 </div>
                             </div>
 
-                            <!-- Lưới khung giờ Sáng / Chiều -->
-                            <div class="space-y-3" x-show="filteredWalkInSlots.length > 0">
-                                <div x-show="walkInMorningSlots.length > 0">
-                                    <p class="text-[11px] font-bold uppercase text-amber-700 mb-1.5">Buổi sáng</p>
-                                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                        <template x-for="slot in walkInMorningSlots" :key="slot.schedule_id">
-                                            <button type="button"
-                                                @click="walkInScheduleId = String(slot.schedule_id)"
-                                                :class="String(walkInScheduleId) === String(slot.schedule_id)
-                                                    ? 'bg-amber-600 text-white border-amber-600 shadow-sm ring-2 ring-amber-200'
-                                                    : 'bg-white text-slate-700 border-slate-200 hover:border-amber-400 hover:bg-amber-50'"
-                                                class="px-2.5 py-2 rounded-xl border text-xs font-mono font-bold transition text-center whitespace-nowrap">
-                                                <span x-text="slot.start_time + ' – ' + slot.end_time"></span>
-                                            </button>
-                                        </template>
-                                    </div>
-                                </div>
-
-                                <div x-show="walkInAfternoonSlots.length > 0">
-                                    <p class="text-[11px] font-bold uppercase text-indigo-700 mb-1.5">Buổi chiều</p>
-                                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                        <template x-for="slot in walkInAfternoonSlots" :key="slot.schedule_id">
-                                            <button type="button"
-                                                @click="walkInScheduleId = String(slot.schedule_id)"
-                                                :class="String(walkInScheduleId) === String(slot.schedule_id)
-                                                    ? 'bg-amber-600 text-white border-amber-600 shadow-sm ring-2 ring-amber-200'
-                                                    : 'bg-white text-slate-700 border-slate-200 hover:border-amber-400 hover:bg-amber-50'"
-                                                class="px-2.5 py-2 rounded-xl border text-xs font-mono font-bold transition text-center whitespace-nowrap">
-                                                <span x-text="slot.start_time + ' – ' + slot.end_time"></span>
-                                            </button>
-                                        </template>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div x-show="filteredWalkInSlots.length === 0"
+                            <div x-show="!selectedWalkInDay"
                                 class="p-3 rounded-xl bg-white border border-dashed border-slate-300 text-center text-xs text-slate-500">
-                                Bác sĩ này không còn khung giờ trống trong ngày đã chọn. Vui lòng đổi bác sĩ hoặc ngày khám khác.
+                                Bác sĩ này không còn lượt tiếp nhận trống trong ngày đã chọn. Vui lòng đổi bác sĩ hoặc ngày khám khác.
                             </div>
 
-                            <!-- Thanh xác nhận khung giờ đang chọn -->
-                            <div x-show="selectedWalkInSlot"
-                                class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                            <!-- Thanh xác nhận thông tin bốc số -->
+                            <div x-show="selectedWalkInDay"
+                                class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
                                 <span>
-                                    <strong>Đã chọn:</strong>
-                                    <span class="font-mono font-bold text-amber-800" x-text="selectedWalkInSlot ? (selectedWalkInSlot.start_time + '–' + selectedWalkInSlot.end_time + ' ngày ' + selectedWalkInSlot.work_date_label) : ''"></span>
+                                    <strong>Bốc số ngày <span class="font-mono" x-text="selectedWalkInDay?.work_date_label"></span>:</strong>
+                                    <span class="font-semibold ml-1" x-text="selectedWalkInDay ? (selectedWalkInDay.doctor_name + ' (' + selectedWalkInDay.specialty_name + ')') : ''"></span>
                                     &bull;
-                                    <span class="font-semibold" x-text="selectedWalkInSlot ? (selectedWalkInSlot.doctor_name + ' (' + selectedWalkInSlot.specialty_name + ')') : ''"></span>
+                                    <span class="text-emerald-700 font-semibold" x-text="selectedWalkInDay ? ('Còn ' + selectedWalkInDay.remaining_slots + ' lượt') : ''"></span>
                                 </span>
+                                <span class="font-mono font-extrabold text-amber-800 bg-white px-2.5 py-0.5 rounded-lg border border-amber-300"
+                                    x-text="selectedWalkInDay ? ('Cấp STT #' + selectedWalkInDay.next_queue_number) : ''"></span>
                             </div>
-                            <p x-show="!selectedWalkInSlot" class="text-[11px] font-semibold text-rose-600">
-                                * Vui lòng chạm chọn 1 khung giờ ở lưới phía trên trước khi xác nhận.
-                            </p>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -613,10 +564,10 @@
                                 Hủy
                             </button>
                             <button type="submit"
-                                :disabled="!walkInScheduleId"
-                                :class="walkInScheduleId ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
+                                :disabled="!selectedWalkInDay"
+                                :class="selectedWalkInDay ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
                                 class="px-5 py-2 text-xs font-bold rounded-xl transition">
-                                ✓ Xác nhận tạo lịch vãng lai
+                                ✓ Xác nhận bốc số vãng lai
                             </button>
                         </div>
                     </form>

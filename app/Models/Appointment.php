@@ -42,10 +42,14 @@ class Appointment extends Model
         'start_time',
         'queue_number',
         'status',
+        'exam_started_at',
         'symptom_description',
         'ai_extracted_data',
         'cancel_reason',
         'examination_note',
+        'transferred_from_doctor_id',
+        'transferred_at',
+        'transfer_reason',
         'is_affected_by_leave',
         'leave_contacted_at',
         'leave_contacted_by',
@@ -58,6 +62,8 @@ class Appointment extends Model
     {
         return [
             'appointment_date' => 'date',
+            'exam_started_at' => 'datetime',
+            'transferred_at' => 'datetime',
             'is_affected_by_leave' => 'boolean',
             'leave_contacted_at' => 'datetime',
             'rescheduled_at' => 'datetime',
@@ -106,6 +112,73 @@ class Appointment extends Model
     public function leaveContactedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'leave_contacted_by', 'id');
+    }
+
+    public function transferredFromDoctor(): BelongsTo
+    {
+        return $this->belongsTo(Doctor::class, 'transferred_from_doctor_id', 'doctor_id');
+    }
+
+    /**
+     * Cấp số thứ tự khám kế tiếp (#1, #2, #3...) theo Bác sĩ và Ngày khám (dùng chung cho đặt online, vãng lai, check-in, chuyển khoa).
+     * Gọi bên trong DB::transaction() để khóa chống cấp trùng STT khi nhiều yêu cầu đồng thời.
+     */
+    public static function nextQueueNumberForDoctorDate(int $doctorId, string $dateString): int
+    {
+        $maxQueue = self::whereDate('appointment_date', $dateString)
+            ->where('doctor_id', $doctorId)
+            ->lockForUpdate()
+            ->max('queue_number');
+
+        return ((int) $maxQueue) + 1;
+    }
+
+    /**
+     * Lấy mốc thời gian bắt đầu khám thực tế (fallback về updated_at cho các ca cũ đã vào trạng thái đang khám).
+     */
+    public function effectiveExamStartedAt(): ?Carbon
+    {
+        if ($this->exam_started_at instanceof Carbon) {
+            return $this->exam_started_at;
+        }
+
+        if ($this->status === self::STATUS_IN_PROGRESS && $this->updated_at instanceof Carbon) {
+            return $this->updated_at;
+        }
+
+        return null;
+    }
+
+    /**
+     * Số giây đã trôi qua kể từ lúc bắt đầu khám.
+     */
+    public function examElapsedSeconds(?int $nowTimestampMs = null): int
+    {
+        $startedAt = $this->effectiveExamStartedAt();
+        if (! $startedAt) {
+            return 0;
+        }
+
+        $nowMs = $nowTimestampMs ?? Carbon::now()->getTimestampMs();
+
+        return max(0, (int) floor(($nowMs - $startedAt->getTimestampMs()) / 1000));
+    }
+
+    /**
+     * Định dạng thời lượng đang khám (MM:SS hoặc HH:MM:SS).
+     */
+    public function formattedExamElapsed(?int $nowTimestampMs = null): string
+    {
+        $totalSeconds = $this->examElapsedSeconds($nowTimestampMs);
+        $hours = intdiv($totalSeconds, 3600);
+        $minutes = intdiv($totalSeconds % 3600, 60);
+        $seconds = $totalSeconds % 60;
+
+        if ($hours > 0) {
+            return sprintf('%02d:%02d:%02d', $hours, $minutes, $seconds);
+        }
+
+        return sprintf('%02d:%02d', $minutes, $seconds);
     }
 
     /**

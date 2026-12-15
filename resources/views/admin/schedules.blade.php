@@ -9,7 +9,7 @@
                         </path>
                     </svg>
                 </span>
-                <span>Lịch Làm Việc & Nghỉ Đột Xuất <span class="text-sm font-semibold text-emerald-600">(UC_A03, UC_A04, LH16)</span></span>
+                <span>Lịch Làm Việc &amp; Nghỉ Đột Xuất</span>
             </h2>
             <a href="{{ route('admin.dashboard') }}"
                 class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-sm font-semibold rounded-xl transition whitespace-nowrap">
@@ -120,7 +120,7 @@
             <!-- Form tạo khung giờ khám mới (đóng/mở gọn) -->
             <div x-show="showCreateForm" x-transition style="display: none;"
                 class="bg-white p-5 rounded-xl shadow-xs border border-emerald-200">
-                <h3 class="font-bold text-gray-900 mb-3 text-sm">Công Bố Khung Giờ Khám Mới (UC_A03)</h3>
+                <h3 class="font-bold text-gray-900 mb-3 text-sm">Công Bố Khung Giờ Khám Mới</h3>
                 <form method="POST" action="{{ route('admin.schedules.store') }}"
                     class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                     @csrf
@@ -243,7 +243,7 @@
 
                                             @if (! $isOff)
                                                 <form method="POST" action="{{ route('admin.schedules.day-off', $schedule) }}"
-                                                    onsubmit="return confirm('Xác nhận đóng ca {{ substr((string) $schedule->start_time, 0, 5) }}–{{ substr((string) $schedule->end_time, 0, 5) }} ngày {{ $group['work_date_label'] }} nghỉ đột xuất (LH16)?');">
+                                                    onsubmit="return confirm('Xác nhận đóng ca {{ substr((string) $schedule->start_time, 0, 5) }}–{{ substr((string) $schedule->end_time, 0, 5) }} ngày {{ $group['work_date_label'] }} nghỉ đột xuất?');">
                                                     @csrf
                                                     <button type="submit"
                                                         class="w-full py-1 px-2 bg-white hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-[11px] font-bold rounded-lg transition whitespace-nowrap">
@@ -252,7 +252,7 @@
                                                 </form>
                                             @else
                                                 <div class="text-center py-1 text-[11px] font-bold text-rose-700 bg-rose-100/70 rounded-lg whitespace-nowrap">
-                                                    Đã nghỉ (LH16)
+                                                    Đã đóng ca nghỉ
                                                 </div>
                                             @endif
                                         </div>

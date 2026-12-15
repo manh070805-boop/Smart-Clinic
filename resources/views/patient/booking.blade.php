@@ -46,6 +46,7 @@
         selectedDoctorId: null,
         selectedDate: '{{ $availableDates->first()['value'] ?? date('Y-m-d') }}',
         schedules: [],
+        queueSummary: null,
         loadingSchedules: false,
         scheduleError: '',
         selectedScheduleId: null,
@@ -79,7 +80,7 @@
                 return 'Bạn thao tác quá nhanh (vượt giới hạn 15 lần/phút). Vui lòng đợi ít giây rồi thử lại hoặc tự chọn chuyên khoa bên dưới.';
             }
             if (response.status === 403) {
-                return payload?.message || 'Hồ sơ cá nhân của bạn chưa đầy đủ CCCD, SĐT và Ngày sinh (SC03/LH17). Vui lòng cập nhật hồ sơ trước khi tiếp tục.';
+                return payload?.message || 'Hồ sơ cá nhân của bạn chưa đầy đủ CCCD, SĐT và Ngày sinh. Vui lòng cập nhật hồ sơ trước khi tiếp tục.';
             }
             if (response.status === 419 || response.status === 401) {
                 return 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang (F5) và đăng nhập lại.';
@@ -140,6 +141,7 @@
                 this.selectedDoctorId = null;
                 this.selectedScheduleId = null;
                 this.schedules = [];
+                this.queueSummary = null;
                 this.scheduleError = '';
             }
         },
@@ -176,6 +178,7 @@
             this.loadingSchedules = true;
             this.scheduleError = '';
             this.schedules = [];
+            this.queueSummary = null;
 
             try {
                 const params = new URLSearchParams({
@@ -193,14 +196,16 @@
                     this.scheduleError = this.resolveAjaxError(
                         response,
                         payload,
-                        'Không thể tải danh sách khung giờ khám.'
+                        'Không thể kiểm tra số thứ tự khám của bác sĩ.'
                     );
                     return;
                 }
 
                 this.schedules = payload.data || [];
+                this.queueSummary = payload.queue_summary || null;
+                this.selectedScheduleId = this.queueSummary?.recommended_schedule_id || null;
             } catch (e) {
-                this.scheduleError = 'Lỗi kết nối khi tải lịch khám. Vui lòng thử lại.';
+                this.scheduleError = 'Lỗi kết nối khi tải thông tin bốc số khám. Vui lòng thử lại.';
             } finally {
                 this.loadingSchedules = false;
             }
@@ -288,12 +293,12 @@
                                 d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1,1 0 00-1.414-1.414L9 10.586 7.707 9.293a1,1 0 00-1.414 1.414l2 2a1,1 0 001.414 0l4-4z"
                                 clip-rule="evenodd"></path>
                         </svg>
-                        Đủ điều kiện đặt lịch theo SC03
+                        Hồ sơ đã xác thực đầy đủ
                     </div>
                 </div>
             </div>
 
-            <!-- BƯỚC 1: TRỢ LÝ AI PHÂN TÍCH TRIỆU CHỨNG & GỢI Ý CHUYÊN KHOA (T3.1) -->
+            <!-- BƯỚC 1: TRỢ LÝ AI PHÂN TÍCH TRIỆU CHỨNG & GỢI Ý CHUYÊN KHOA -->
             <div class="bg-white overflow-hidden shadow-sm rounded-2xl border border-emerald-200/80">
                 <div class="bg-gradient-to-r from-emerald-900 via-emerald-700 to-teal-600 px-6 py-4 text-white flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3.5">
@@ -503,16 +508,16 @@
                 </template>
             </div>
 
-            <!-- BƯỚC 3: CHỌN NGÀY KHÁM & KHUNG GIỜ TRỐNG -->
+            <!-- BƯỚC 3: CHỌN NGÀY KHÁM & LẤY SỐ THỨ TỰ -->
             <template x-if="selectedDoctor">
                 <div id="step-select-schedule" class="bg-white overflow-hidden shadow-sm rounded-2xl border border-slate-200/80 p-6 space-y-6">
                     <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 pb-4 gap-2">
                         <div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Lịch làm việc trực tuyến</span>
-                            <h3 class="font-display text-xl font-bold text-slate-900 mt-0.5">Bước 3: Chọn Ngày Khám &amp; Khung Giờ Trống</h3>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Bốc số thứ tự trực tuyến</span>
+                            <h3 class="font-display text-xl font-bold text-slate-900 mt-0.5">Bước 3: Chọn Ngày Khám &amp; Lấy Số Thứ Tự</h3>
                             <p class="text-sm text-slate-500 mt-0.5">
                                 Bác sĩ phụ trách: <strong class="text-emerald-700" x-text="selectedDoctor.degree + ' ' + selectedDoctor.name"></strong>
-                                (<span x-text="selectedDoctor.clinic_name"></span>)
+                                (<span x-text="selectedDoctor.clinic_name"></span>) &bull; Khám tuần tự theo STT, ai đăng ký trước ưu tiên trước.
                             </p>
                         </div>
                     </div>
@@ -534,7 +539,7 @@
 
                     <template x-if="loadingSchedules">
                         <div class="py-10 text-center text-sm font-medium text-emerald-700 bg-emerald-50/40 rounded-2xl border border-emerald-100">
-                            Đang kiểm tra khung giờ trống của bác sĩ...
+                            Đang kiểm tra lượt tiếp nhận &amp; số thứ tự khám của bác sĩ...
                         </div>
                     </template>
 
@@ -542,50 +547,44 @@
                         <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-700" x-text="scheduleError"></div>
                     </template>
 
-                    <template x-if="!loadingSchedules && !scheduleError && schedules.length === 0">
-                        <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center text-sm text-slate-600">
-                            Bác sĩ chưa mở ca khám trong ngày này. Vui lòng chọn ngày khác.
+                    <template x-if="!loadingSchedules && !scheduleError && queueSummary && !queueSummary.is_bookable">
+                        <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center text-sm text-slate-600"
+                            x-text="queueSummary.unavailable_reason || 'Bác sĩ chưa mở lượt tiếp nhận trong ngày này. Vui lòng chọn ngày khác.'">
                         </div>
                     </template>
 
-                    <template x-if="!loadingSchedules && schedules.length > 0">
-                        <div class="space-y-3">
-                            <label class="block text-sm font-bold text-slate-700">Chọn khung giờ khám (30 phút/ca):</label>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                                <template x-for="slot in schedules" :key="slot.schedule_id">
-                                    <button type="button" :disabled="!slot.is_bookable"
-                                        @click="slot.is_bookable && (selectedScheduleId = slot.schedule_id)"
-                                        :class="{
-                                            'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500 text-emerald-950 shadow-sm': selectedScheduleId === slot.schedule_id,
-                                            'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30 text-slate-800': slot.is_bookable && selectedScheduleId !== slot.schedule_id,
-                                            'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed opacity-75': !slot.is_bookable
-                                        }"
-                                        class="p-3.5 rounded-2xl border text-left transition flex flex-col justify-between">
-                                        <div class="font-mono font-bold text-sm" x-text="slot.start_time + ' - ' + slot.end_time"></div>
-                                        <div class="mt-1.5 text-xs">
-                                            <template x-if="slot.is_bookable">
-                                                <span class="text-emerald-700 font-semibold" x-text="'Còn ' + slot.remaining_slots + ' chỗ'"></span>
-                                            </template>
-                                            <template x-if="!slot.is_bookable">
-                                                <span class="text-rose-500 font-medium" x-text="slot.unavailable_reason || 'Không khả dụng'"></span>
-                                            </template>
-                                        </div>
-                                    </button>
-                                </template>
+                    <template x-if="!loadingSchedules && !scheduleError && queueSummary && queueSummary.is_bookable">
+                        <div class="p-5 rounded-2xl bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">
+                                    Sẵn sàng bốc số trong ngày
+                                </span>
+                                <p class="text-sm text-slate-700 pt-1">
+                                    Ngày khám: <strong class="text-slate-900" x-text="selectedDateLabel"></strong>
+                                    &bull; Còn nhận thêm <strong class="text-emerald-700" x-text="queueSummary.remaining_slots"></strong> lượt khám.
+                                </p>
+                                <p class="text-xs text-slate-500">
+                                    Hệ thống khám theo thứ tự bốc số giống bệnh viện — không phụ thuộc khung giờ. Ai đăng ký online hoặc bốc số tại quầy trước sẽ nhận STT nhỏ hơn và được gọi khám trước.
+                                </p>
+                            </div>
+                            <div class="shrink-0 px-5 py-3 rounded-2xl bg-white border-2 border-emerald-500/40 text-center shadow-xs">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">STT dự kiến</p>
+                                <p class="font-mono text-3xl font-extrabold text-emerald-800 mt-0.5"
+                                    x-text="'#' + queueSummary.next_queue_number"></p>
                             </div>
                         </div>
                     </template>
                 </div>
             </template>
 
-            <!-- BƯỚC 4: XÁC NHẬN THÔNG TIN & ĐẶT LỊCH -->
-            <template x-if="selectedSchedule">
+            <!-- BƯỚC 4: XÁC NHẬN THÔNG TIN & BỐC SỐ THỨ TỰ -->
+            <template x-if="queueSummary && queueSummary.is_bookable">
                 <div id="step-confirm-booking" class="bg-white overflow-hidden shadow-md rounded-2xl border-2 border-emerald-500/40 p-6 space-y-5">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                         <div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Hoàn tất giữ chỗ</span>
-                            <h3 class="font-display text-xl font-bold text-slate-900 mt-0.5">Bước 4: Xác Nhận Thông Tin &amp; Đặt Lịch Khám</h3>
-                            <p class="text-sm text-slate-500 mt-0.5">Vui lòng kiểm tra kỹ thông tin trước khi xác nhận giữ chỗ và nhận phiếu hẹn QR</p>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Hoàn tất bốc số</span>
+                            <h3 class="font-display text-xl font-bold text-slate-900 mt-0.5">Bước 4: Xác Nhận Thông Tin &amp; Lấy Số Thứ Tự Khám</h3>
+                            <p class="text-sm text-slate-500 mt-0.5">Vui lòng kiểm tra kỹ thông tin trước khi xác nhận lấy số thứ tự và nhận phiếu hẹn QR</p>
                         </div>
                     </div>
 
@@ -603,9 +602,9 @@
                             <strong class="text-slate-900 ml-1" x-text="selectedDoctor?.clinic_name"></strong>
                         </div>
                         <div>
-                            <span class="text-slate-500">Thời gian khám:</span>
+                            <span class="text-slate-500">Ngày khám &amp; STT dự kiến:</span>
                             <strong class="text-emerald-700 font-mono ml-1"
-                                x-text="selectedSchedule.start_time + ' - ' + selectedSchedule.end_time + ' | ' + selectedDateLabel"></strong>
+                                x-text="selectedDateLabel + ' • STT #' + queueSummary.next_queue_number"></strong>
                         </div>
                         <template x-if="symptomsText && symptomsText.trim().length > 0">
                             <div class="md:col-span-2 pt-3 border-t border-emerald-100">
@@ -618,18 +617,19 @@
                     <form method="POST" action="{{ route('patient.booking.store') }}"
                         class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         @csrf
-                        <input type="hidden" name="schedule_id" :value="selectedSchedule.schedule_id">
+                        <input type="hidden" name="doctor_id" :value="selectedDoctorId">
+                        <input type="hidden" name="work_date" :value="selectedDate">
                         <input type="hidden" name="symptom_description" :value="symptomsText">
                         <input type="hidden" name="ai_extracted_data"
                             :value="analysisResult ? JSON.stringify(analysisResult) : ''">
 
                         <p class="text-xs text-slate-500">
-                            Lưu ý: Hệ thống chỉ giữ chỗ cho 1 bệnh nhân trong khung giờ này. Vui lòng đến trước giờ hẹn 15 phút để quét mã QR Check-in.
+                            Lưu ý: Số thứ tự sẽ được cấp chính thức ngay khi xác nhận và được giữ nguyên quyền ưu tiên khi bạn quét mã QR Check-in tại quầy Lễ tân.
                         </p>
 
                         <button type="submit"
                             class="inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm rounded-xl shadow-md shadow-emerald-600/20 transition whitespace-nowrap">
-                            Xác Nhận Đặt Lịch Khám &rarr;
+                            Xác Nhận Lấy Số Thứ Tự &rarr;
                         </button>
                     </form>
                 </div>

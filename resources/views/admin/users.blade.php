@@ -9,7 +9,7 @@
                         </path>
                     </svg>
                 </span>
-                <span>Quản Lý Tài Khoản &amp; Phân Quyền <span class="text-sm font-semibold text-emerald-600">(UC_A01)</span></span>
+                <span>Quản Lý Tài Khoản &amp; Phân Quyền</span>
             </h2>
             <a href="{{ route('admin.dashboard') }}"
                 class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 text-sm font-semibold rounded-xl transition whitespace-nowrap">
@@ -347,7 +347,7 @@
                                             <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                                             </svg>
-                                            <span>Mật khẩu được mã hóa 1 chiều theo chuẩn SC02. Dùng nút <strong>Đặt lại MK</strong> để cấp nhanh về mật khẩu mặc định <code class="font-mono font-bold text-gray-700">123456</code>.</span>
+                                            <span>Mật khẩu được mã hóa một chiều an toàn. Dùng nút <strong>Đặt lại MK</strong> để cấp nhanh về mật khẩu mặc định <code class="font-mono font-bold text-gray-700">123456</code>.</span>
                                         </div>
                                     </td>
                                 </tr>
