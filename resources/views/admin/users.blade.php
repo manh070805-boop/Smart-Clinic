@@ -312,7 +312,7 @@
                                             </div>
                                             <div>
                                                 <div class="text-gray-400 font-semibold uppercase tracking-wide text-[10px]">Số CCCD</div>
-                                                <div class="font-semibold text-gray-800 mt-0.5 font-mono">{{ $item->cccd ?: 'Chưa cập nhật' }}</div>
+                                                <div class="font-semibold text-gray-800 mt-0.5 font-mono">{{ $item->maskedCccd() }}</div>
                                             </div>
                                             <div>
                                                 <div class="text-gray-400 font-semibold uppercase tracking-wide text-[10px]">Số điện thoại</div>

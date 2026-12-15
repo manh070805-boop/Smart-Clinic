@@ -381,4 +381,28 @@ class AppointmentRulesTest extends TestCase
             ->assertRedirect();
         $this->assertEquals(Appointment::STATUS_CANCELLED, $pendingAppt->fresh()->status);
     }
+
+    /**
+     * LH10: Bệnh nhân A cố hủy lịch hẹn của Bệnh nhân B -> bị từ chối 403, lịch hẹn của B giữ nguyên.
+     */
+    public function test_lh10_patient_cannot_cancel_another_patients_appointment(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-18 08:00:00', 'Asia/Ho_Chi_Minh'));
+
+        $patientA = User::where('email', 'patient1@smartclinic.vn')->firstOrFail();
+        $patientB = User::where('email', 'patient2@smartclinic.vn')->firstOrFail();
+        $doctor = Doctor::firstOrFail();
+
+        $slot = $this->createSchedule($doctor, '2026-12-21', '09:00:00', '09:30:00', Schedule::STATUS_FULL);
+        $appointmentB = $this->createAppointment($patientB, $doctor, $slot, Appointment::STATUS_PENDING, 'SC-LH10-0001');
+
+        $this->actingAs($patientA)
+            ->post(route('patient.appointments.cancel', $appointmentB), [
+                'cancel_reason' => 'Cố hủy hộ người khác',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(Appointment::STATUS_PENDING, $appointmentB->fresh()->status);
+        $this->assertSame(Schedule::STATUS_FULL, $slot->fresh()->status);
+    }
 }

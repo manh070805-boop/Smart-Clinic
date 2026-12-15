@@ -336,4 +336,51 @@ class PermissionsTest extends TestCase
             ->get(route('admin.audit-logs.index'))
             ->assertForbidden();
     }
+
+    /**
+     * PQ13: Bệnh nhân không thể xem/sửa bản khai triệu chứng hoặc đặt lịch mạo danh patient_id của người khác.
+     */
+    public function test_pq13_patient_cannot_tamper_with_another_patients_symptom_record_or_booking(): void
+    {
+        $patientA = User::where('email', 'patient1@smartclinic.vn')->firstOrFail();
+        $patientB = User::where('email', 'patient2@smartclinic.vn')->firstOrFail();
+        $patientB->update([
+            'cccd' => '038204008813',
+            'phone' => '0912348813',
+            'dob' => '1997-04-12',
+        ]);
+
+        $doctor = Doctor::firstOrFail();
+        $schedule = $this->createSchedule($doctor, '2026-12-22', '09:00:00', '09:30:00', Schedule::STATUS_AVAILABLE, false);
+
+        $appointmentB = Appointment::create([
+            'appointment_code' => 'SC-PQ13-0001',
+            'patient_id' => $patientB->id,
+            'doctor_id' => $doctor->doctor_id,
+            'schedule_id' => $schedule->schedule_id,
+            'appointment_date' => '2026-12-22',
+            'start_time' => '09:00:00',
+            'status' => Appointment::STATUS_PENDING,
+            'symptom_description' => 'Triệu chứng riêng tư của Bệnh nhân B',
+        ]);
+
+        // Bệnh nhân A không xem được phiếu chứa mô tả triệu chứng của Bệnh nhân B
+        $this->actingAs($patientA)
+            ->get(route('patient.booking.receipt', $appointmentB))
+            ->assertForbidden();
+
+        // Kể cả cố chèn patient_id của B khi gửi đặt lịch, server vẫn chỉ gắn với chính auth()->user() (A)
+        $otherSchedule = $this->createSchedule($doctor, '2026-12-23', '10:00:00', '10:30:00', Schedule::STATUS_AVAILABLE, false);
+        $this->actingAs($patientA)
+            ->post(route('patient.booking.store'), [
+                'patient_id' => $patientB->id,
+                'schedule_id' => $otherSchedule->schedule_id,
+                'symptom_description' => 'Đau đầu nhẹ',
+            ])
+            ->assertRedirect();
+
+        $created = Appointment::where('schedule_id', $otherSchedule->schedule_id)->firstOrFail();
+        $this->assertSame($patientA->id, $created->patient_id);
+        $this->assertSame('Triệu chứng riêng tư của Bệnh nhân B', $appointmentB->fresh()->symptom_description);
+    }
 }
