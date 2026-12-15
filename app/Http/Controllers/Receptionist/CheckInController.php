@@ -53,14 +53,30 @@ class CheckInController extends Controller
         $affectedAppointments = $this->checkInService->getAffectedByLeaveAppointments($search);
         $summary = $this->checkInService->getDailySummary($selectedDate !== '' ? $selectedDate : Carbon::today()->toDateString());
         $doctors = Doctor::with(['user', 'specialty'])->orderBy('doctor_id')->get();
+        $today = Carbon::today();
         $walkInSchedules = Schedule::with(['doctor.user', 'doctor.specialty', 'clinic'])
             ->where('status', Schedule::STATUS_AVAILABLE)
             ->where('is_day_off', false)
-            ->whereDate('work_date', '>=', Carbon::today()->toDateString())
+            ->whereDate('work_date', '>=', $today->toDateString())
+            ->whereDate('work_date', '<=', $today->copy()->addDays(7)->toDateString())
             ->orderBy('work_date')
             ->orderBy('start_time')
-            ->limit(60)
+            ->orderBy('doctor_id')
             ->get();
+
+        $walkInSlotsData = $walkInSchedules->map(fn (Schedule $ws) => [
+            'schedule_id' => $ws->schedule_id,
+            'work_date' => $ws->work_date?->format('Y-m-d') ?? '',
+            'work_date_label' => $ws->work_date?->format('d/m/Y') ?? '',
+            'start_time' => substr((string) $ws->start_time, 0, 5),
+            'end_time' => substr((string) $ws->end_time, 0, 5),
+            'period' => substr((string) $ws->start_time, 0, 5) < '12:00' ? 'morning' : 'afternoon',
+            'doctor_id' => $ws->doctor_id,
+            'doctor_name' => trim(($ws->doctor?->degree ? $ws->doctor->degree.' ' : '').($ws->doctor?->user?->name ?? 'Bác sĩ')),
+            'specialty_id' => $ws->doctor?->specialty_id,
+            'specialty_name' => $ws->doctor?->specialty?->specialty_name ?? 'Đa khoa',
+            'clinic_name' => $ws->clinic?->clinic_name ?? 'Smart Clinic',
+        ])->values();
 
         return view('receptionist.check-in', [
             'appointments' => $appointments,
@@ -68,6 +84,7 @@ class CheckInController extends Controller
             'summary' => $summary,
             'doctors' => $doctors,
             'walkInSchedules' => $walkInSchedules,
+            'walkInSlotsData' => $walkInSlotsData,
             'selectedDate' => $selectedDate,
             'search' => $search,
             'selectedStatus' => $selectedStatus,

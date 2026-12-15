@@ -86,19 +86,40 @@ class WalkInBookingService
                 ]);
             }
 
-            // Tìm bệnh nhân theo CCCD; nếu chưa có thì tạo hồ sơ bệnh nhân mới
-            $patient = User::where('cccd', $cccd)->first();
+            // Tìm bệnh nhân theo CCCD trước; nếu chưa có nhưng trùng Email của tài khoản Patient chưa có CCCD thì tự gắn & hoàn thiện hồ sơ
+            $patient = User::with('role')->where('cccd', $cccd)->first();
             $isNewPatient = false;
+
+            if (! $patient && $rawEmail !== '') {
+                $existingByEmail = User::with('role')->where('email', strtolower($rawEmail))->first();
+
+                if ($existingByEmail) {
+                    if (! $existingByEmail->isPatient()) {
+                        throw ValidationException::withMessages([
+                            'email' => 'Email này thuộc tài khoản nhân sự hệ thống, không thể dùng cho hồ sơ bệnh nhân vãng lai.',
+                        ]);
+                    }
+
+                    if (! empty($existingByEmail->cccd)) {
+                        throw ValidationException::withMessages([
+                            'email' => 'Email này đã gắn với một bệnh nhân có số CCCD khác. Vui lòng kiểm tra lại CCCD hoặc để trống ô Email.',
+                        ]);
+                    }
+
+                    $existingByEmail->update([
+                        'cccd' => $cccd,
+                        'phone' => $existingByEmail->phone ?: $phone,
+                        'dob' => $existingByEmail->dob ?: $dob,
+                        'name' => $existingByEmail->name ?: $name,
+                    ]);
+
+                    $patient = $existingByEmail->fresh('role');
+                }
+            }
 
             if (! $patient) {
                 $patientRole = Role::where('role_name', Role::ROLE_PATIENT)->firstOrFail();
                 $email = $rawEmail !== '' ? strtolower($rawEmail) : "walkin.{$cccd}@smartclinic.local";
-
-                if (User::where('email', $email)->exists()) {
-                    throw ValidationException::withMessages([
-                        'email' => 'Email này đã thuộc về một tài khoản khác trong hệ thống.',
-                    ]);
-                }
 
                 // shortcut: mật khẩu khởi tạo mặc định cho tài khoản vãng lai do Lễ tân tạo tại quầy (phù hợp demo đồ án)
                 $patient = User::create([
@@ -115,7 +136,7 @@ class WalkInBookingService
                 $isNewPatient = true;
             } elseif (! $patient->is_active) {
                 throw ValidationException::withMessages([
-                    'cccd' => 'Tài khoản bệnh nhân gắn với CCCD này đang bị khóa, không thể đặt lịch.',
+                    'cccd' => 'Tài khoản bệnh nhân gắn với hồ sơ này đang bị khóa, không thể đặt lịch.',
                 ]);
             }
 

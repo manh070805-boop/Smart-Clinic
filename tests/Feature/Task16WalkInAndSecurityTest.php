@@ -198,4 +198,54 @@ class Task16WalkInAndSecurityTest extends TestCase
             ->assertSee($maskedCccd)
             ->assertDontSee($rawCccd);
     }
+
+    public function test_walk_in_links_existing_incomplete_patient_by_email_and_blocks_conflicting_cccd_email(): void
+    {
+        $receptionist = User::where('email', 'receptionist@smartclinic.vn')->firstOrFail();
+        $patient1 = User::where('email', 'patient1@smartclinic.vn')->firstOrFail();
+        $patient2 = User::where('email', 'patient2@smartclinic.vn')->firstOrFail(); // chưa có CCCD
+        $doctor = User::where('email', 'bs.nguyenvana@smartclinic.vn')->firstOrFail()->doctor;
+        $tomorrow = Carbon::tomorrow()->toDateString();
+
+        $slot1 = Schedule::create([
+            'doctor_id' => $doctor->doctor_id,
+            'clinic_id' => $doctor->clinic_id,
+            'work_date' => $tomorrow,
+            'start_time' => '13:30:00',
+            'end_time' => '14:00:00',
+            'max_patients' => 2,
+            'status' => Schedule::STATUS_AVAILABLE,
+            'is_day_off' => false,
+        ]);
+
+        // 1. Trùng email của patient2 (chưa có CCCD) -> tự nhận đúng hồ sơ & cập nhật CCCD
+        $resOk = $this->actingAs($receptionist)->postJson(route('receptionist.walk-in.store'), [
+            'schedule_id' => $slot1->schedule_id,
+            'name' => $patient2->name,
+            'cccd' => '038204005566',
+            'phone' => '0955667788',
+            'dob' => '1998-03-10',
+            'email' => $patient2->email,
+            'check_in_now' => true,
+        ]);
+
+        $resOk->assertCreated()
+            ->assertJson([
+                'success' => true,
+                'is_new_patient' => false,
+            ]);
+
+        $this->assertSame('038204005566', $patient2->fresh()->cccd);
+
+        // 2. Trùng email của patient1 (đã có CCCD khác) với 1 số CCCD mới -> bị chặn 422
+        $this->actingAs($receptionist)->postJson(route('receptionist.walk-in.store'), [
+            'schedule_id' => $slot1->schedule_id,
+            'name' => 'Người Khác',
+            'cccd' => '038204009911',
+            'phone' => '0999112233',
+            'dob' => '1993-02-02',
+            'email' => $patient1->email,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('email');
+    }
 }
