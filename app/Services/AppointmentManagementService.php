@@ -88,7 +88,57 @@ class AppointmentManagementService
     }
 
     /**
-     * Hủy lịch hẹn của bệnh nhân (LH07–LH11).
+     * Tổng hợp danh sách (Ngày khám + Bác sĩ cùng chuyên khoa) khả dụng để đổi lịch theo mô hình bốc số STT (Cách A).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function getAvailableRescheduleDayOptions(User $patient, Appointment $appointment, ?string $workDate = null): Collection
+    {
+        $slots = $this->getAvailableRescheduleSlots($patient, $appointment, $workDate);
+        if ($slots->isEmpty()) {
+            return collect();
+        }
+
+        $currentDoctorId = (int) $appointment->doctor_id;
+        $currentDate = $appointment->appointment_date?->format('Y-m-d');
+
+        $dates = $slots->pluck('work_date')->unique()->values()->all();
+        $doctorIds = $slots->pluck('doctor_id')->unique()->values()->all();
+
+        $maxQueues = Appointment::whereIn('doctor_id', $doctorIds)
+            ->whereIn('appointment_date', $dates)
+            ->selectRaw('doctor_id, DATE(appointment_date) as work_date, MAX(queue_number) as max_queue')
+            ->groupBy('doctor_id', 'work_date')
+            ->get()
+            ->mapWithKeys(fn ($row) => [$row->doctor_id.'|'.$row->work_date => (int) ($row->max_queue ?? 0)]);
+
+        return $slots
+            ->groupBy(fn (array $slot) => $slot['doctor_id'].'|'.$slot['work_date'])
+            ->reject(function ($group) use ($currentDoctorId, $currentDate) {
+                $first = $group->first();
+
+                return (int) $first['doctor_id'] === $currentDoctorId && $first['work_date'] === $currentDate;
+            })
+            ->map(function ($group, $key) use ($maxQueues) {
+                $first = $group->first();
+
+                return [
+                    'doctor_id' => $first['doctor_id'],
+                    'doctor_name' => $first['doctor_name'],
+                    'doctor_degree' => $first['doctor_degree'],
+                    'clinic_name' => $first['clinic_name'],
+                    'work_date' => $first['work_date'],
+                    'work_date_label' => $first['work_date_label'],
+                    'remaining_slots' => $group->count(),
+                    'next_queue_number' => ((int) ($maxQueues[$key] ?? 0)) + 1,
+                    'first_schedule_id' => $first['schedule_id'],
+                ];
+            })
+            ->values();
+    }
+
+    /**
+     * Hủy lịch hẹn của bệnh nhân (chỉ cần phiếu đang ở trạng thái Pending).
      */
     public function cancel(User $patient, Appointment $appointment, string $cancelReason): Appointment
     {
@@ -106,12 +156,6 @@ class AppointmentManagementService
             if ($lockedAppointment->status !== Appointment::STATUS_PENDING) {
                 throw ValidationException::withMessages([
                     'appointment' => 'Chỉ có thể hủy lịch hẹn đang ở trạng thái Chờ khám (LH09).',
-                ]);
-            }
-
-            if (! $lockedAppointment->canBeCancelledOrRescheduled()) {
-                throw ValidationException::withMessages([
-                    'appointment' => 'Chỉ được phép hủy lịch trước giờ bắt đầu khám ít nhất 2 giờ (LH08).',
                 ]);
             }
 
@@ -144,7 +188,33 @@ class AppointmentManagementService
     }
 
     /**
-     * Đổi lịch hẹn sang khung giờ mới cùng chuyên khoa trong 1 DB::transaction() (LH12–LH14).
+     * Đổi lịch hẹn theo Bác sĩ + Ngày khám cùng chuyên khoa (Cách A — tự chọn suất trống & cấp lại STT mới).
+     */
+    public function rescheduleByDoctorAndDate(User $patient, Appointment $appointment, int $newDoctorId, string $newWorkDate): Appointment
+    {
+        $candidate = Schedule::where('doctor_id', $newDoctorId)
+            ->whereDate('work_date', $newWorkDate)
+            ->where('is_day_off', false)
+            ->where('status', Schedule::STATUS_AVAILABLE)
+            ->orderBy('start_time')
+            ->get()
+            ->first(function (Schedule $schedule) {
+                $startDateTime = Carbon::parse($schedule->work_date->format('Y-m-d').' '.$schedule->start_time);
+
+                return $startDateTime->isFuture() && $schedule->isBookable();
+            });
+
+        if (! $candidate) {
+            throw ValidationException::withMessages([
+                'new_work_date' => 'Bác sĩ không còn lượt tiếp nhận trống trong ngày đã chọn. Lịch hẹn cũ của bạn vẫn được giữ nguyên (LH13).',
+            ]);
+        }
+
+        return $this->reschedule($patient, $appointment, (int) $candidate->schedule_id);
+    }
+
+    /**
+     * Đổi lịch hẹn sang lịch mới cùng chuyên khoa trong 1 DB::transaction() (LH12–LH14).
      */
     public function reschedule(User $patient, Appointment $appointment, int $newScheduleId): Appointment
     {
@@ -162,12 +232,6 @@ class AppointmentManagementService
             if ($lockedAppointment->status !== Appointment::STATUS_PENDING) {
                 throw ValidationException::withMessages([
                     'appointment' => 'Chỉ có thể đổi lịch hẹn đang ở trạng thái Chờ khám.',
-                ]);
-            }
-
-            if (! $lockedAppointment->canBeCancelledOrRescheduled()) {
-                throw ValidationException::withMessages([
-                    'appointment' => 'Chỉ được phép đổi lịch trước giờ bắt đầu khám cũ ít nhất 2 giờ.',
                 ]);
             }
 
@@ -245,19 +309,30 @@ class AppointmentManagementService
                 ]);
             }
 
+            $newDateString = $newSchedule->work_date->format('Y-m-d');
+            $oldDateString = $lockedAppointment->appointment_date?->format('Y-m-d');
+            $doctorOrDateChanged = (int) $lockedAppointment->doctor_id !== (int) $newSchedule->doctor_id
+                || $oldDateString !== $newDateString;
+
+            $newQueueNumber = ($doctorOrDateChanged || $lockedAppointment->queue_number === null)
+                ? Appointment::nextQueueNumberForDoctorDate((int) $newSchedule->doctor_id, $newDateString)
+                : $lockedAppointment->queue_number;
+
             $oldSnapshot = [
                 'doctor_id' => $lockedAppointment->doctor_id,
                 'schedule_id' => $oldScheduleId,
-                'appointment_date' => $lockedAppointment->appointment_date?->format('Y-m-d'),
+                'appointment_date' => $oldDateString,
                 'start_time' => $lockedAppointment->start_time,
+                'queue_number' => $lockedAppointment->queue_number,
             ];
 
-            // Cập nhật lịch hẹn sang khung giờ mới
+            // Cập nhật lịch hẹn sang lịch mới & cấp lại STT nếu đổi ngày/bác sĩ
             $lockedAppointment->update([
                 'doctor_id' => $newSchedule->doctor_id,
                 'schedule_id' => $newSchedule->schedule_id,
-                'appointment_date' => $newSchedule->work_date->format('Y-m-d'),
+                'appointment_date' => $newDateString,
                 'start_time' => $newSchedule->start_time,
+                'queue_number' => $newQueueNumber,
                 'is_affected_by_leave' => false,
                 'leave_contacted_at' => null,
                 'leave_contacted_by' => null,

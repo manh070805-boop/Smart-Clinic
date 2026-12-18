@@ -36,9 +36,9 @@ class AppointmentReminderNotification extends Notification
             ->line("Bạn có lịch khám sắp diễn ra tại {$clinicName}.")
             ->line("Mã phiếu hẹn: {$this->appointment->appointment_code}")
             ->line("Bác sĩ phụ trách: {$doctorName}")
-            ->line("Thời gian khám: {$time} ngày {$date}")
+            ->line("Ngày khám: {$date}".($this->appointment->queue_number ? " — Số thứ tự khám: #{$this->appointment->queue_number}" : " (lúc {$time})"))
             ->action('Mở phiếu hẹn & Mã QR', route('patient.booking.receipt', $this->appointment))
-            ->line('Vui lòng mang theo CCCD và đến sớm 10–15 phút để làm thủ tục tiếp nhận.');
+            ->line('Vui lòng mang theo CCCD và xuất trình mã QR tại quầy Lễ tân để làm thủ tục tiếp nhận theo số thứ tự.');
     }
 
     /**

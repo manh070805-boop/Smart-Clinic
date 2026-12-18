@@ -81,7 +81,7 @@
                     class="p-4 bg-rose-50 border border-rose-200 text-rose-900 rounded-2xl text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <strong>⚠ Bác sĩ nghỉ đột xuất:</strong>
-                        Ca khám này đã đóng. Bạn được phép đổi sang khung giờ khác hoặc hủy ngay lập tức (miễn mốc 2 giờ).
+                        Ca khám này đã đóng. Bạn có thể chủ động đổi sang ngày/bác sĩ khác hoặc hủy lịch ngay lập tức.
                     </div>
                     <a href="{{ route('patient.appointments.index') }}"
                         class="no-print print:hidden px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition whitespace-nowrap">
@@ -233,12 +233,9 @@
                             class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1">
                             <p class="font-bold">Lưu ý quan trọng trước khi đến khám:</p>
                             <ul class="list-disc list-inside space-y-0.5">
-                                <li>Vui lòng mang theo <strong>CCCD</strong> và đến quầy Lễ tân trước giờ hẹn 10–15 phút để
-                                    làm thủ tục tiếp nhận (Check-in).</li>
-                                <li>Nếu đến muộn quá <strong>15 phút</strong> so với giờ hẹn, hệ thống có thể đánh dấu vắng
-                                    mặt (No-show).</li>
-                                <li>Bạn có thể hủy hoặc đổi lịch trực tuyến miễn phí trước giờ khám tối thiểu <strong>2
-                                        giờ</strong> (miễn mốc 2 giờ nếu bác sĩ nghỉ đột xuất).</li>
+                                <li>Vui lòng mang theo <strong>CCCD</strong> và xuất trình <strong>mã QR</strong> tại quầy Lễ tân để làm thủ tục tiếp nhận (Check-in).</li>
+                                <li>Hệ thống gọi khám tuần tự theo <strong>số thứ tự (STT)</strong> — STT đã bốc khi đăng ký sẽ được giữ nguyên ưu tiên sau khi Check-in.</li>
+                                <li>Bạn có thể chủ động <strong>hủy hoặc đổi lịch</strong> trực tuyến bất cứ lúc nào trước khi Check-in tại quầy.</li>
                             </ul>
                         </div>
                     @elseif ($appointment->status === \App\Models\Appointment::STATUS_CHECKED_IN)

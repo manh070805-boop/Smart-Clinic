@@ -42,10 +42,16 @@ class AppointmentController extends Controller
             $appointment,
             $validated['work_date'] ?? null
         );
+        $dayOptions = $this->managementService->getAvailableRescheduleDayOptions(
+            $request->user(),
+            $appointment,
+            $validated['work_date'] ?? null
+        );
 
         return response()->json([
             'success' => true,
             'data' => $slots,
+            'day_options' => $dayOptions,
         ]);
     }
 
@@ -86,17 +92,32 @@ class AppointmentController extends Controller
     public function reschedule(Request $request, Appointment $appointment): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
-            'new_schedule_id' => ['required', 'integer', 'exists:schedules,schedule_id'],
+            'new_schedule_id' => ['nullable', 'required_without_all:new_doctor_id,new_work_date', 'integer', 'exists:schedules,schedule_id'],
+            'new_doctor_id' => ['nullable', 'required_without:new_schedule_id', 'integer', 'exists:doctors,doctor_id'],
+            'new_work_date' => ['nullable', 'required_without:new_schedule_id', 'date_format:Y-m-d'],
         ], [
-            'new_schedule_id.required' => 'Vui lòng chọn khung giờ khám mới.',
-            'new_schedule_id.exists' => 'Khung giờ khám mới không tồn tại.',
+            'new_schedule_id.required_without_all' => 'Vui lòng chọn ngày khám và bác sĩ mới.',
+            'new_schedule_id.exists' => 'Lịch khám mới không tồn tại.',
+            'new_doctor_id.required_without' => 'Vui lòng chọn bác sĩ mới.',
+            'new_work_date.required_without' => 'Vui lòng chọn ngày khám mới.',
         ]);
 
-        $updated = $this->managementService->reschedule(
-            $request->user(),
-            $appointment,
-            (int) $validated['new_schedule_id']
-        );
+        if (! empty($validated['new_doctor_id']) && ! empty($validated['new_work_date']) && empty($validated['new_schedule_id'])) {
+            $updated = $this->managementService->rescheduleByDoctorAndDate(
+                $request->user(),
+                $appointment,
+                (int) $validated['new_doctor_id'],
+                (string) $validated['new_work_date']
+            );
+        } else {
+            $updated = $this->managementService->reschedule(
+                $request->user(),
+                $appointment,
+                (int) $validated['new_schedule_id']
+            );
+        }
+
+        $queueSuffix = $updated->queue_number ? " (STT mới: #{$updated->queue_number})" : '';
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -108,6 +129,6 @@ class AppointmentController extends Controller
 
         return redirect()
             ->route('patient.appointments.index')
-            ->with('success', "Đã đổi lịch hẹn {$updated->appointment_code} sang khung giờ mới thành công.");
+            ->with('success', "Đã đổi lịch hẹn {$updated->appointment_code} sang ngày {$updated->appointment_date?->format('d/m/Y')}{$queueSuffix} thành công.");
     }
 }
