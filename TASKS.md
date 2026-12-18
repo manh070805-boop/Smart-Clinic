@@ -186,12 +186,12 @@
   - Test đổi lịch thất bại giữ nguyên lịch cũ (`LH13`, `LH14`).
   - Test ca nghỉ đột xuất đánh dấu lịch bị ảnh hưởng (`LH16`).
 
-#### [ ] `T5.3` — Rà soát Giao diện, Chuẩn hóa Code & Nghiệm thu
+#### [x] `T5.3` — Rà soát Giao diện, Chuẩn hóa Code & Nghiệm thu
 - **Mục tiêu:** Đảm bảo giao diện đồng bộ, dễ sử dụng khi bảo vệ đồ án và code sạch theo chuẩn PSR-12.
 - **Công việc:**
-  - Chạy `./vendor/bin/pint` để format code chuẩn Laravel.
-  - Chạy `php artisan test` đảm bảo 100% test xanh (PASS).
-  - Kiểm tra lại kịch bản Demo đầu-cuối (End-to-End Demo Script) từ lúc Bệnh nhân khai báo triệu chứng -> Đặt lịch -> Lễ tân Check-in -> Bác sĩ Khám hoàn tất.
+  - [x] Chạy `./vendor/bin/pint` để format code chuẩn Laravel.
+  - [x] Chạy `npm run build` biên dịch tài nguyên Vite mới nhất và `php artisan test` đảm bảo 100% test xanh (PASS).
+  - [x] Cập nhật [`README.md`](README.md) và xây dựng Kịch bản Demo đầu-cuối tại [`docs/demo-script.md`](docs/demo-script.md).
 
 ---
 
@@ -252,9 +252,10 @@
 | **T4.3** | Phân hệ Admin: Quản lý danh mục, lịch làm việc & Nghỉ đột xuất (`LH16`) | Phase 4 | 🟡 Trung bình | ✅ Hoàn thành |
 | **T5.1** | Feature Tests Phân quyền RBAC (`PQ01`–`PQ13`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ✅ Hoàn thành |
 | **T5.2** | Feature Tests Quy tắc Lịch hẹn & Trạng thái (`LH01`–`LH17`) | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ✅ Hoàn thành |
-| **T5.3** | Format code (`Pint`), Kiểm thử toàn trình & Kịch bản Demo bảo vệ đồ án | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ⏳ Chờ thực hiện |
+| **T5.3** | Format code (`Pint`), Kiểm thử toàn trình & Kịch bản Demo bảo vệ đồ án | Phase 5 | 🟢 Chuẩn bị nghiệm thu | ✅ Hoàn thành |
 | **Task 13** | Hệ thống Thông báo Tự động (In-app Notifications & Email) | Phase 6 | 🟠 Cao | ✅ Hoàn thành |
 | **Task 14** | Trang chủ Công khai & Tra cứu Chuyên khoa / Bác sĩ / Lịch trống | Phase 6 | 🟡 Trung bình | ✅ Hoàn thành |
 | **Task 15** | Hồ sơ Bệnh sử (Lịch sử Khám của Bệnh nhân trên Màn hình Bác sĩ) | Phase 6 | 🟡 Trung bình | ✅ Hoàn thành |
 | **Task 16** | Đặt lịch Vãng lai tại Quầy (Walk-in Booking cho Lễ tân) | Phase 6 | 🟡 Trung bình | ✅ Hoàn thành |
+| **SC24** | Nâng cấp bốc số thứ tự khám (Cách A), chuyển khoa, thao tác trực tiếp trên Dashboard Bác sĩ & chặn trùng SĐT | Mở rộng | 🟠 Cao | ✅ Đợt 1 hoàn thành |
 

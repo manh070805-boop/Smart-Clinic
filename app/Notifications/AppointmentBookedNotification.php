@@ -31,15 +31,17 @@ class AppointmentBookedNotification extends Notification
         $specialtyName = $this->appointment->doctor?->specialty?->specialty_name ?? 'Chuyên khoa';
         $clinicName = $this->appointment->doctor?->clinic?->clinic_name ?? 'Smart Clinic';
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject("[Smart Clinic] Xác nhận đặt lịch khám {$this->appointment->appointment_code}")
             ->greeting("Xin chào {$notifiable->name},")
             ->line("Lịch khám của bạn tại {$clinicName} đã được xác nhận thành công.")
             ->line("Mã phiếu hẹn: {$this->appointment->appointment_code}")
             ->line("Chuyên khoa: {$specialtyName} — Bác sĩ: {$doctorName}")
-            ->line("Thời gian khám: {$time} ngày {$date}")
+            ->line("Ngày khám: {$date}".($this->appointment->queue_number ? " — Số thứ tự khám: #{$this->appointment->queue_number}" : " (lúc {$time})"));
+
+        return $mail
             ->action('Mở phiếu hẹn & Mã QR', route('patient.booking.receipt', $this->appointment))
-            ->line('Vui lòng mang theo CCCD và đến quầy Lễ tân trước giờ hẹn 10–15 phút để làm thủ tục tiếp nhận.');
+            ->line('Vui lòng mang theo CCCD và xuất trình mã QR tại quầy Lễ tân để làm thủ tục tiếp nhận.');
     }
 
     /**
@@ -51,11 +53,13 @@ class AppointmentBookedNotification extends Notification
         $time = substr((string) $this->appointment->start_time, 0, 5);
         $doctorName = $this->appointment->doctor?->user?->name ?? 'Bác sĩ';
 
+        $queuePart = $this->appointment->queue_number ? " (STT #{$this->appointment->queue_number})" : " lúc {$time}";
+
         return [
             'category' => 'appointment_booked',
             'level' => 'success',
             'title' => "Đặt lịch thành công ({$this->appointment->appointment_code})",
-            'message' => "Bạn có lịch khám với {$doctorName} lúc {$time} ngày {$date}.",
+            'message' => "Bạn có lịch khám với {$doctorName} ngày {$date}{$queuePart}.",
             'appointment_id' => $this->appointment->appointment_id,
             'appointment_code' => $this->appointment->appointment_code,
             'url' => route('patient.booking.receipt', $this->appointment),
