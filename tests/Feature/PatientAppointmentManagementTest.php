@@ -117,7 +117,7 @@ class PatientAppointmentManagementTest extends TestCase
         $this->assertEquals(Schedule::STATUS_AVAILABLE, $schedule->status);
     }
 
-    public function test_patient_cannot_cancel_appointment_under_two_hours_before_start(): void
+    public function test_patient_can_cancel_pending_appointment_anytime_without_two_hour_limit(): void
     {
         $patient = User::where('email', 'patient1@smartclinic.vn')->firstOrFail();
         $doctor = Doctor::firstOrFail();
@@ -129,16 +129,16 @@ class PatientAppointmentManagementTest extends TestCase
         $appointment = $this->createAppointment($patient, $doctor, $schedule);
 
         $response = $this->actingAs($patient)->postJson(route('patient.appointments.cancel', $appointment), [
-            'cancel_reason' => 'Muốn hủy sát giờ',
+            'cancel_reason' => 'Muốn hủy sát giờ theo mô hình STT',
         ]);
 
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['appointment']);
+        $response->assertStatus(200)
+            ->assertJson(['success' => true]);
 
         $appointment->refresh();
         $schedule->refresh();
-        $this->assertEquals(Appointment::STATUS_PENDING, $appointment->status);
-        $this->assertEquals(Schedule::STATUS_FULL, $schedule->status);
+        $this->assertEquals(Appointment::STATUS_CANCELLED, $appointment->status);
+        $this->assertEquals(Schedule::STATUS_AVAILABLE, $schedule->status);
     }
 
     public function test_patient_cannot_cancel_checked_in_appointment(): void
@@ -265,26 +265,34 @@ class PatientAppointmentManagementTest extends TestCase
         $this->assertEquals($oldSchedule->schedule_id, $appointment->fresh()->schedule_id);
     }
 
-    public function test_reschedule_rejects_under_two_hours_before_old_appointment(): void
+    public function test_reschedule_by_doctor_and_date_works_anytime_while_pending_and_assigns_new_queue_number(): void
     {
         $patient = User::where('email', 'patient1@smartclinic.vn')->firstOrFail();
         $doctor = Doctor::firstOrFail();
         $workDate = '2026-11-20';
+        $nextDate = '2026-11-21';
 
         Carbon::setTestNow(Carbon::parse('2026-11-20 08:30:00'));
 
         $oldSchedule = $this->createSchedule($doctor, $workDate, '10:00:00', '10:30:00', Schedule::STATUS_FULL);
-        $newSchedule = $this->createSchedule($doctor, $workDate, '15:00:00', '15:30:00', Schedule::STATUS_AVAILABLE);
+        $newSchedule = $this->createSchedule($doctor, $nextDate, '09:00:00', '09:30:00', Schedule::STATUS_AVAILABLE);
         $appointment = $this->createAppointment($patient, $doctor, $oldSchedule);
+        $appointment->update(['queue_number' => 5]);
 
+        // Đổi lịch sang ngày mới theo Cách A (new_doctor_id + new_work_date) dù < 2 giờ vẫn thành công & cấp STT mới (#1 cho ngày mới)
         $response = $this->actingAs($patient)->postJson(route('patient.appointments.reschedule', $appointment), [
-            'new_schedule_id' => $newSchedule->schedule_id,
+            'new_doctor_id' => $doctor->doctor_id,
+            'new_work_date' => $nextDate,
         ]);
 
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['appointment']);
+        $response->assertStatus(200)
+            ->assertJson(['success' => true]);
 
-        $this->assertEquals($oldSchedule->schedule_id, $appointment->fresh()->schedule_id);
+        $fresh = $appointment->fresh();
+        $this->assertEquals($newSchedule->schedule_id, $fresh->schedule_id);
+        $this->assertEquals($nextDate, $fresh->appointment_date->format('Y-m-d'));
+        $this->assertSame(1, $fresh->queue_number);
+        $this->assertEquals(Schedule::STATUS_AVAILABLE, $oldSchedule->fresh()->status);
     }
 
     public function test_reschedule_rolls_back_on_mid_transaction_failure_and_keeps_old_appointment(): void

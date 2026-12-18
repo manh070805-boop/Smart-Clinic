@@ -26,32 +26,15 @@
 
         rescheduleModalOpen: false,
         rescheduleTarget: null,
-        rescheduleSlots: [],
+        rescheduleDayOptions: [],
         loadingSlots: false,
         slotsError: '',
-        selectedNewScheduleId: null,
         selectedRescheduleDate: '',
         selectedRescheduleDoctorId: null,
-        fixedTimeSlots: [
-            { start: '08:00', end: '08:30' },
-            { start: '08:30', end: '09:00' },
-            { start: '09:00', end: '09:30' },
-            { start: '09:30', end: '10:00' },
-            { start: '10:00', end: '10:30' },
-            { start: '10:30', end: '11:00' },
-            { start: '11:00', end: '11:30' },
-            { start: '13:30', end: '14:00' },
-            { start: '14:00', end: '14:30' },
-            { start: '14:30', end: '15:00' },
-            { start: '15:00', end: '15:30' },
-            { start: '15:30', end: '16:00' },
-            { start: '16:00', end: '16:30' },
-            { start: '16:30', end: '17:00' },
-        ],
 
         get availableRescheduleDates() {
             const seen = new Map();
-            for (const s of this.rescheduleSlots) {
+            for (const s of this.rescheduleDayOptions) {
                 if (!seen.has(s.work_date)) {
                     seen.set(s.work_date, { value: s.work_date, label: s.work_date_label });
                 }
@@ -60,31 +43,26 @@
         },
 
         get doctorsForSelectedDate() {
-            const seen = new Map();
-            for (const s of this.rescheduleSlots) {
-                if (s.work_date === this.selectedRescheduleDate && !seen.has(s.doctor_id)) {
-                    seen.set(s.doctor_id, {
-                        doctor_id: s.doctor_id,
-                        name: (s.doctor_degree ? s.doctor_degree + ' ' : '') + s.doctor_name,
-                        clinic_name: s.clinic_name,
-                    });
-                }
-            }
-            return Array.from(seen.values());
+            return this.rescheduleDayOptions
+                .filter(s => s.work_date === this.selectedRescheduleDate)
+                .map(s => ({
+                    doctor_id: s.doctor_id,
+                    name: (s.doctor_degree ? s.doctor_degree + ' ' : '') + s.doctor_name,
+                    clinic_name: s.clinic_name,
+                    remaining_slots: s.remaining_slots,
+                    next_queue_number: s.next_queue_number,
+                }));
         },
 
-        findSlotForTime(start, end) {
-            return this.rescheduleSlots.find(s =>
+        get selectedRescheduleOption() {
+            return this.rescheduleDayOptions.find(s =>
                 s.work_date === this.selectedRescheduleDate &&
-                s.doctor_id === this.selectedRescheduleDoctorId &&
-                s.start_time === start &&
-                s.end_time === end
+                String(s.doctor_id) === String(this.selectedRescheduleDoctorId)
             ) || null;
         },
 
         selectRescheduleDate(dateValue) {
             this.selectedRescheduleDate = dateValue;
-            this.selectedNewScheduleId = null;
             const docs = this.doctorsForSelectedDate;
             this.selectedRescheduleDoctorId = docs.length > 0 ? docs[0].doctor_id : null;
         },
@@ -97,9 +75,8 @@
 
         async openRescheduleModal(appointment) {
             this.rescheduleTarget = appointment;
-            this.rescheduleSlots = [];
+            this.rescheduleDayOptions = [];
             this.slotsError = '';
-            this.selectedNewScheduleId = null;
             this.selectedRescheduleDate = '';
             this.selectedRescheduleDoctorId = null;
             this.rescheduleModalOpen = true;
@@ -114,20 +91,20 @@
                     if (response.status === 429) {
                         this.slotsError = 'Bạn đang thao tác quá nhanh. Vui lòng đợi ít giây rồi thử lại.';
                     } else if (response.status === 403) {
-                        this.slotsError = payload?.message || 'Bạn không có quyền xem khung giờ đổi lịch cho phiếu hẹn này.';
+                        this.slotsError = payload?.message || 'Bạn không có quyền xem lịch đổi cho phiếu hẹn này.';
                     } else if (response.status === 419 || response.status === 401) {
                         this.slotsError = 'Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang (F5) và đăng nhập lại.';
                     } else {
-                        this.slotsError = payload?.message || 'Không thể tải danh sách khung giờ đổi lịch.';
+                        this.slotsError = payload?.message || 'Không thể tải danh sách ngày/bác sĩ đổi lịch.';
                     }
                     return;
                 }
-                this.rescheduleSlots = payload.data || [];
+                this.rescheduleDayOptions = payload.day_options || [];
                 if (this.availableRescheduleDates.length > 0) {
                     this.selectRescheduleDate(this.availableRescheduleDates[0].value);
                 }
             } catch (e) {
-                this.slotsError = 'Lỗi kết nối khi tải danh sách khung giờ trống.';
+                this.slotsError = 'Lỗi kết nối khi tải danh sách lịch trống.';
             } finally {
                 this.loadingSlots = false;
             }
@@ -163,12 +140,8 @@
                         </svg>
                     </span>
                     <div>
-                        <strong class="font-bold text-emerald-900">Quy định Hủy / Đổi lịch:</strong>
-                        Bạn chỉ có thể hủy hoặc đổi sang khung giờ khác (cùng chuyên khoa) khi lịch hẹn đang ở trạng thái
-                        <strong>Chờ khám</strong> và thời điểm hiện tại cách giờ bắt đầu khám ít nhất <strong>2 giờ</strong>.
-                        <span class="block mt-1 text-xs text-slate-600">
-                            <strong class="text-teal-800">Ngoại lệ bác sĩ nghỉ đột xuất:</strong> Nếu lịch khám của bạn bị ảnh hưởng do bác sĩ nghỉ đột xuất, bạn được phép chủ động đổi lịch hoặc hủy ngay lập tức (miễn giới hạn 2 giờ).
-                        </span>
+                        <strong class="font-bold text-emerald-900">Quy định Hủy / Đổi lịch theo số thứ tự:</strong>
+                        Bạn có thể chủ động <strong>hủy hoặc đổi sang ngày/bác sĩ khác (cùng chuyên khoa)</strong> bất cứ lúc nào khi phiếu hẹn đang ở trạng thái <strong>Chờ khám</strong> (chưa Check-in tại quầy). Khi đổi sang ngày hoặc bác sĩ mới, hệ thống sẽ tự động cấp <strong>STT mới</strong>.
                     </div>
                 </div>
             </div>
@@ -260,7 +233,7 @@
                                         @endif
                                         @if ($appointment->is_affected_by_leave)
                                             <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap">
-                                                ⚠ Bác sĩ nghỉ đột xuất — Được đổi/hủy ngay (miễn mốc 2 giờ)
+                                                ⚠ Bác sĩ nghỉ đột xuất — Vui lòng đổi ngày/bác sĩ hoặc hủy lịch
                                             </span>
                                         @endif
                                     </div>
@@ -273,7 +246,12 @@
                                             Bác sĩ: <strong class="text-slate-900">{{ $appointment->doctor?->degree }} {{ $appointment->doctor?->user?->name }}</strong>
                                         </div>
                                         <div>
-                                            Thời gian: <strong class="text-emerald-700 font-mono">{{ substr((string) $appointment->start_time, 0, 5) }} | {{ $appointment->appointment_date?->format('d/m/Y') }}</strong>
+                                            Ngày khám: <strong class="text-emerald-700 font-mono">{{ $appointment->appointment_date?->format('d/m/Y') }}</strong>
+                                            @if ($appointment->queue_number)
+                                                <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono text-xs font-bold">
+                                                    STT #{{ $appointment->queue_number }}
+                                                </span>
+                                            @endif
                                         </div>
                                         <div>
                                             Cơ sở: <strong class="text-slate-900">{{ $appointment->doctor?->clinic?->clinic_name }}</strong>
@@ -317,11 +295,6 @@
                                             class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
                                             Hủy Lịch
                                         </button>
-                                    @elseif ($appointment->status === \App\Models\Appointment::STATUS_PENDING)
-                                        <span class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-medium"
-                                            title="Đã qua mốc 2 giờ trước giờ khám nên không thể hủy hoặc đổi trực tuyến">
-                                            Khóa hủy/đổi (&lt; 2 giờ)
-                                        </span>
                                     @endif
                                 </div>
                             </div>
@@ -379,37 +352,38 @@
                 class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div>
-                        <h3 class="font-display text-lg font-bold text-slate-900">Đổi Sang Khung Giờ Mới</h3>
+                        <h3 class="font-display text-lg font-bold text-slate-900">Đổi Ngày Khám / Bác Sĩ Mới</h3>
                         <p class="text-xs text-slate-500 mt-0.5" x-show="rescheduleTarget">
-                            Chỉ hiển thị khung giờ còn trống cùng chuyên khoa: <strong class="text-emerald-700" x-text="rescheduleTarget?.specialty_name"></strong>
+                            Chỉ hiển thị bác sĩ &amp; ngày còn lượt tiếp nhận cùng chuyên khoa: <strong class="text-emerald-700" x-text="rescheduleTarget?.specialty_name"></strong>
                         </p>
                     </div>
                     <button type="button" @click="rescheduleModalOpen = false" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
                 </div>
 
                 <template x-if="loadingSlots">
-                    <div class="py-8 text-center text-sm font-medium text-emerald-700">Đang tải danh sách khung giờ khả dụng...</div>
+                    <div class="py-8 text-center text-sm font-medium text-emerald-700">Đang tải danh sách ngày khám khả dụng...</div>
                 </template>
 
                 <template x-if="slotsError && !loadingSlots">
                     <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl" x-text="slotsError"></div>
                 </template>
 
-                <template x-if="!loadingSlots && !slotsError && rescheduleSlots.length === 0">
+                <template x-if="!loadingSlots && !slotsError && rescheduleDayOptions.length === 0">
                     <div class="p-6 bg-slate-50 border border-slate-200 text-slate-600 text-sm rounded-2xl text-center">
-                        Hiện chưa có khung giờ trống khác cùng chuyên khoa trong 7 ngày tới.
+                        Hiện chưa có ngày khám hoặc bác sĩ khác cùng chuyên khoa còn lượt tiếp nhận trong 7 ngày tới.
                     </div>
                 </template>
 
-                <template x-if="!loadingSlots && rescheduleSlots.length > 0 && rescheduleTarget">
+                <template x-if="!loadingSlots && rescheduleDayOptions.length > 0 && rescheduleTarget">
                     <form method="POST" :action="rescheduleTarget.reschedule_url" class="space-y-4">
                         @csrf
-                        <input type="hidden" name="new_schedule_id" :value="selectedNewScheduleId">
+                        <input type="hidden" name="new_doctor_id" :value="selectedRescheduleDoctorId">
+                        <input type="hidden" name="new_work_date" :value="selectedRescheduleDate">
 
                         <div class="space-y-2">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">
-                                    1. Chọn ngày khám
+                                    1. Chọn ngày khám mới
                                 </label>
                                 <input type="date"
                                     x-model="selectedRescheduleDate"
@@ -435,18 +409,22 @@
                         <template x-if="doctorsForSelectedDate.length > 0">
                             <div class="space-y-2">
                                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">
-                                    2. Bác sĩ phụ trách
+                                    2. Chọn bác sĩ phụ trách
                                 </label>
-                                <div class="flex flex-wrap gap-2">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <template x-for="doc in doctorsForSelectedDate" :key="doc.doctor_id">
                                         <button type="button"
-                                            @click="selectedRescheduleDoctorId = doc.doctor_id; selectedNewScheduleId = null"
-                                            :class="selectedRescheduleDoctorId === doc.doctor_id
-                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-500 ring-1 ring-emerald-500'
+                                            @click="selectedRescheduleDoctorId = doc.doctor_id"
+                                            :class="String(selectedRescheduleDoctorId) === String(doc.doctor_id)
+                                                ? 'bg-emerald-50 text-emerald-900 border-emerald-500 ring-2 ring-emerald-500/40'
                                                 : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300'"
-                                            class="px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition">
-                                            <span x-text="doc.name"></span>
-                                            <span class="text-slate-400 font-normal" x-text="'(' + doc.clinic_name + ')'"></span>
+                                            class="p-3 rounded-xl border text-left transition flex items-center justify-between gap-2">
+                                            <div>
+                                                <div class="text-xs font-bold" x-text="doc.name"></div>
+                                                <div class="text-[11px] text-slate-500" x-text="doc.clinic_name + ' • Còn ' + doc.remaining_slots + ' lượt'"></div>
+                                            </div>
+                                            <span class="px-2 py-0.5 rounded-lg bg-white border border-emerald-200 text-emerald-700 font-mono text-xs font-extrabold whitespace-nowrap"
+                                                x-text="'STT #' + doc.next_queue_number"></span>
                                         </button>
                                     </template>
                                 </div>
@@ -455,35 +433,18 @@
 
                         <template x-if="doctorsForSelectedDate.length === 0">
                             <div class="p-4 bg-slate-50 border border-slate-200 text-slate-600 text-xs rounded-xl text-center">
-                                Không có khung giờ trống trong ngày này. Vui lòng chọn ngày khác.
+                                Không có bác sĩ còn lượt tiếp nhận trong ngày này. Vui lòng chọn ngày khác.
                             </div>
                         </template>
 
-                        <template x-if="doctorsForSelectedDate.length > 0">
-                            <div class="space-y-2">
-                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">
-                                    3. Chọn khung giờ cố định
-                                </label>
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                    <template x-for="ft in fixedTimeSlots" :key="ft.start">
-                                        <button type="button"
-                                            x-data="{ get slot() { return findSlotForTime(ft.start, ft.end); } }"
-                                            :disabled="!slot"
-                                            @click="slot && (selectedNewScheduleId = slot.schedule_id)"
-                                            :class="{
-                                                'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500 text-emerald-950': slot && selectedNewScheduleId === slot.schedule_id,
-                                                'border-slate-200 bg-white hover:border-emerald-400 text-slate-800': slot && selectedNewScheduleId !== slot.schedule_id,
-                                                'border-slate-100 bg-slate-100 text-slate-400 cursor-not-allowed opacity-70': !slot
-                                            }"
-                                            class="p-2.5 rounded-xl border text-center transition">
-                                            <div class="font-mono font-bold text-xs" x-text="ft.start + ' - ' + ft.end"></div>
-                                            <div class="text-[11px] mt-0.5"
-                                                :class="slot ? 'text-emerald-700 font-semibold' : 'text-slate-400'"
-                                                x-text="slot ? 'Còn trống' : 'Không trống'">
-                                            </div>
-                                        </button>
-                                    </template>
-                                </div>
+                        <template x-if="selectedRescheduleOption">
+                            <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+                                <span>
+                                    Đổi sang: <strong x-text="selectedRescheduleOption.work_date_label"></strong>
+                                    &bull; <strong x-text="(selectedRescheduleOption.doctor_degree ? selectedRescheduleOption.doctor_degree + ' ' : '') + selectedRescheduleOption.doctor_name"></strong>
+                                </span>
+                                <span class="font-mono font-extrabold text-emerald-800"
+                                    x-text="'Cấp STT mới #' + selectedRescheduleOption.next_queue_number"></span>
                             </div>
                         </template>
 
@@ -492,8 +453,8 @@
                                 class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">
                                 Đóng
                             </button>
-                            <button type="submit" :disabled="!selectedNewScheduleId"
-                                :class="selectedNewScheduleId ? 'bg-emerald-600 hover:bg-emerald-700 shadow-sm' : 'bg-slate-300 cursor-not-allowed'"
+                            <button type="submit" :disabled="!selectedRescheduleOption"
+                                :class="selectedRescheduleOption ? 'bg-emerald-600 hover:bg-emerald-700 shadow-sm' : 'bg-slate-300 cursor-not-allowed'"
                                 class="px-5 py-2 rounded-xl text-white text-sm font-bold transition">
                                 Xác Nhận Đổi Lịch
                             </button>

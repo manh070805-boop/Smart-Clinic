@@ -44,8 +44,8 @@ class DoctorDayOffAffectedNotification extends Notification
         return (new MailMessage)
             ->subject("[Smart Clinic - Khẩn] Bác sĩ nghỉ đột xuất — Phiếu {$this->appointment->appointment_code}")
             ->greeting("Xin chào {$notifiable->name},")
-            ->line("Rất tiếc, ca khám lúc {$time} ngày {$date} với {$doctorName} vừa được đóng do bác sĩ nghỉ đột xuất (LH16).")
-            ->line('Bạn được miễn giới hạn 2 giờ để chủ động đổi sang khung giờ khác hoặc hủy lịch ngay lập tức.')
+            ->line("Rất tiếc, lịch khám ngày {$date} với {$doctorName} vừa được đóng do bác sĩ nghỉ đột xuất (LH16).")
+            ->line('Bạn có thể chủ động đổi sang ngày/bác sĩ khác cùng chuyên khoa hoặc hủy lịch ngay lập tức.')
             ->action('Đổi / Hủy lịch hẹn ngay', route('patient.appointments.index'))
             ->line('Lễ tân Smart Clinic cũng sẽ sớm liên hệ hỗ trợ bạn nếu cần.');
     }
@@ -77,7 +77,7 @@ class DoctorDayOffAffectedNotification extends Notification
             'category' => 'day_off_affected_patient',
             'level' => 'danger',
             'title' => "Bác sĩ nghỉ đột xuất ({$this->appointment->appointment_code})",
-            'message' => "Ca {$time} ngày {$date} với {$doctorName} đã đóng. Bạn được đổi/hủy ngay (miễn mốc 2 giờ).",
+            'message' => "Lịch khám ngày {$date} với {$doctorName} đã đóng do bác sĩ nghỉ đột xuất. Vui lòng đổi ngày/bác sĩ hoặc hủy lịch.",
             'appointment_id' => $this->appointment->appointment_id,
             'appointment_code' => $this->appointment->appointment_code,
             'url' => route('patient.appointments.index'),

@@ -52,11 +52,11 @@ class AppointmentRescheduledOrCancelledNotification extends Notification
         return (new MailMessage)
             ->subject("[Smart Clinic] Xác nhận đổi lịch hẹn {$this->appointment->appointment_code}")
             ->greeting("Xin chào {$notifiable->name},")
-            ->line("Lịch hẹn {$this->appointment->appointment_code} của bạn đã được cập nhật sang khung giờ mới.")
+            ->line("Lịch hẹn {$this->appointment->appointment_code} của bạn đã được cập nhật sang lịch khám mới.")
             ->line("Bác sĩ phụ trách: {$doctorName}")
-            ->line("Thời gian khám mới: {$time} ngày {$date}")
+            ->line("Ngày khám mới: {$date}".($this->appointment->queue_number ? " — Số thứ tự mới: #{$this->appointment->queue_number}" : " (lúc {$time})"))
             ->action('Xem phiếu hẹn & Mã QR mới', route('patient.booking.receipt', $this->appointment))
-            ->line('Vui lòng đến quầy Lễ tân trước giờ hẹn mới 10–15 phút để làm thủ tục tiếp nhận.');
+            ->line('Vui lòng mang theo CCCD và xuất trình mã QR tại quầy Lễ tân để làm thủ tục tiếp nhận theo số thứ tự.');
     }
 
     /**

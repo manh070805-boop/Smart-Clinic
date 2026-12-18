@@ -235,7 +235,7 @@ class ReceptionistCheckInService
 
             if (! $lockedAppointment->isNoShowEligible()) {
                 throw ValidationException::withMessages([
-                    'appointment' => 'Chưa đủ điều kiện đánh dấu vắng mặt. Chỉ được phép đánh dấu vắng mặt khi đã quá giờ bắt đầu khám từ 15 phút trở lên (SC04).',
+                    'appointment' => 'Chỉ có thể đánh dấu vắng mặt cho lịch hẹn từ ngày khám trở đi (không áp dụng cho lịch ngày tương lai).',
                 ]);
             }
 
