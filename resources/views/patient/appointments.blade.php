@@ -163,11 +163,11 @@
                         </svg>
                     </span>
                     <div>
-                        <strong class="font-bold text-emerald-900">Quy định Hủy / Đổi lịch (SC03):</strong>
+                        <strong class="font-bold text-emerald-900">Quy định Hủy / Đổi lịch:</strong>
                         Bạn chỉ có thể hủy hoặc đổi sang khung giờ khác (cùng chuyên khoa) khi lịch hẹn đang ở trạng thái
                         <strong>Chờ khám</strong> và thời điểm hiện tại cách giờ bắt đầu khám ít nhất <strong>2 giờ</strong>.
                         <span class="block mt-1 text-xs text-slate-600">
-                            <strong class="text-teal-800">Ngoại lệ nghỉ đột xuất (LH16):</strong> Nếu lịch khám của bạn bị ảnh hưởng do bác sĩ nghỉ đột xuất, bạn được phép chủ động đổi lịch hoặc hủy ngay lập tức (miễn giới hạn 2 giờ).
+                            <strong class="text-teal-800">Ngoại lệ bác sĩ nghỉ đột xuất:</strong> Nếu lịch khám của bạn bị ảnh hưởng do bác sĩ nghỉ đột xuất, bạn được phép chủ động đổi lịch hoặc hủy ngay lập tức (miễn giới hạn 2 giờ).
                         </span>
                     </div>
                 </div>

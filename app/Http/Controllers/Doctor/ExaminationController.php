@@ -46,12 +46,14 @@ class ExaminationController extends Controller
             $selectedDate !== '' ? $selectedDate : Carbon::today()->toDateString()
         );
         $patientHistoryMap = $this->examinationService->getPatientCompletedHistoryMap($appointments);
+        $transferSpecialties = $this->examinationService->getTransferOptions($doctor);
 
         return view('doctor.queue', [
             'doctor' => $doctor,
             'appointments' => $appointments,
             'summary' => $summary,
             'patientHistoryMap' => $patientHistoryMap,
+            'transferSpecialties' => $transferSpecialties,
             'selectedDate' => $selectedDate,
             'search' => $search,
             'selectedStatus' => $selectedStatus,
@@ -112,5 +114,49 @@ class ExaminationController extends Controller
                 'success',
                 "Đã hoàn tất lượt khám cho bệnh nhân {$updated->patient?->name} (Mã phiếu: {$updated->appointment_code})."
             );
+    }
+
+    /**
+     * Phân tuyến / Chuyển bệnh nhân sang chuyên khoa khác khi bệnh nhân chọn nhầm khoa.
+     */
+    public function transferSpecialty(Request $request, Appointment $appointment): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'target_specialty_id' => ['required', 'integer', 'exists:specialties,specialty_id'],
+            'target_doctor_id' => ['nullable', 'integer', 'exists:doctors,doctor_id'],
+            'transfer_reason' => ['required', 'string', 'max:500'],
+        ], [
+            'target_specialty_id.required' => 'Vui lòng chọn chuyên khoa cần chuyển đến.',
+            'target_specialty_id.exists' => 'Chuyên khoa đích không tồn tại.',
+            'target_doctor_id.exists' => 'Bác sĩ đích không tồn tại.',
+            'transfer_reason.required' => 'Vui lòng nhập lý do chuyển chuyên khoa.',
+            'transfer_reason.max' => 'Lý do chuyển chuyên khoa không được vượt quá 500 ký tự.',
+        ]);
+
+        $updated = $this->examinationService->transferSpecialty(
+            actor: $request->user(),
+            appointment: $appointment,
+            targetSpecialtyId: (int) $validated['target_specialty_id'],
+            targetDoctorId: isset($validated['target_doctor_id']) && $validated['target_doctor_id'] !== ''
+                ? (int) $validated['target_doctor_id']
+                : null,
+            reason: $validated['transfer_reason']
+        );
+
+        $targetSpecialtyName = $updated->doctor?->specialty?->specialty_name ?? 'chuyên khoa mới';
+        $targetDoctorName = $updated->doctor?->user?->name ?? 'bác sĩ phụ trách';
+        $message = "Đã chuyển bệnh nhân {$updated->patient?->name} (Mã phiếu: {$updated->appointment_code}) sang khoa {$targetSpecialtyName} — {$targetDoctorName} (STT mới: #{$updated->queue_number}).";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => $updated,
+            ]);
+        }
+
+        return redirect()
+            ->back()
+            ->with('success', $message);
     }
 }

@@ -50,10 +50,15 @@ class BookingController extends Controller
             (int) $validated['doctor_id'],
             $validated['work_date']
         );
+        $queueSummary = $bookingService->getQueueSummaryForDoctorAndDate(
+            (int) $validated['doctor_id'],
+            $validated['work_date']
+        );
 
         return response()->json([
             'success' => true,
             'data' => $schedules,
+            'queue_summary' => $queueSummary,
         ]);
     }
 
@@ -64,13 +69,17 @@ class BookingController extends Controller
     {
         $validated = $request->validate(
             [
-                'schedule_id' => ['required', 'integer', 'exists:schedules,schedule_id'],
+                'schedule_id' => ['nullable', 'required_without_all:doctor_id,work_date', 'integer', 'exists:schedules,schedule_id'],
+                'doctor_id' => ['nullable', 'required_without:schedule_id', 'integer', 'exists:doctors,doctor_id'],
+                'work_date' => ['nullable', 'required_without:schedule_id', 'date_format:Y-m-d'],
                 'symptom_description' => ['nullable', 'string', 'max:1000'],
                 'ai_extracted_data' => ['nullable', 'string'],
             ],
             [
-                'schedule_id.required' => 'Vui lòng chọn một khung giờ khám còn trống.',
-                'schedule_id.exists' => 'Khung giờ khám đã chọn không hợp lệ.',
+                'schedule_id.required_without_all' => 'Vui lòng chọn bác sĩ và ngày khám còn lượt tiếp nhận.',
+                'schedule_id.exists' => 'Lịch khám đã chọn không hợp lệ.',
+                'doctor_id.required_without' => 'Vui lòng chọn bác sĩ phụ trách.',
+                'work_date.required_without' => 'Vui lòng chọn ngày khám.',
                 'symptom_description.max' => 'Mô tả triệu chứng không được vượt quá 1000 ký tự.',
             ]
         );
@@ -83,17 +92,28 @@ class BookingController extends Controller
             }
         }
 
-        $result = $bookingService->book(
-            patient: $request->user(),
-            scheduleId: (int) $validated['schedule_id'],
-            symptomDescription: $validated['symptom_description'] ?? null,
-            aiExtractedData: $aiData
-        );
+        if (! empty($validated['doctor_id']) && ! empty($validated['work_date']) && empty($validated['schedule_id'])) {
+            $result = $bookingService->bookByDoctorAndDate(
+                patient: $request->user(),
+                doctorId: (int) $validated['doctor_id'],
+                workDate: (string) $validated['work_date'],
+                symptomDescription: $validated['symptom_description'] ?? null,
+                aiExtractedData: $aiData
+            );
+        } else {
+            $result = $bookingService->book(
+                patient: $request->user(),
+                scheduleId: (int) $validated['schedule_id'],
+                symptomDescription: $validated['symptom_description'] ?? null,
+                aiExtractedData: $aiData
+            );
+        }
 
         $appointment = $result['appointment'];
+        $queueLabel = $appointment->queue_number ? " — Số thứ tự khám: #{$appointment->queue_number}" : '';
         $message = $result['is_duplicate_request']
-            ? 'Yêu cầu đặt lịch cho khung giờ này đã được ghi nhận trước đó. Đây là phiếu hẹn hiện tại của bạn.'
-            : 'Đặt lịch khám thành công! Mã phiếu hẹn của bạn là '.$appointment->appointment_code.'.';
+            ? "Bạn đã có phiếu hẹn cho bác sĩ này trong ngày ({$appointment->appointment_code}{$queueLabel})."
+            : "Đăng ký lấy số thành công! Mã phiếu hẹn: {$appointment->appointment_code}{$queueLabel}.";
 
         if ($request->expectsJson()) {
             return response()->json([

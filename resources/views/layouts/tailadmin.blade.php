@@ -52,10 +52,10 @@
         $roleLabel = 'Bác sĩ điều trị';
         $menuGroups = [
             [
-                'title' => 'Không gian lâm sàng',
+                'title' => 'Công việc lâm sàng',
                 'items' => [
                     [
-                        'label' => 'Bảng Điều Khiển Bác Sĩ',
+                        'label' => 'Tổng Quan Phòng Khám',
                         'href' => route('doctor.dashboard'),
                         'active' => request()->routeIs('doctor.dashboard'),
                         'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>',
@@ -63,31 +63,14 @@
                     [
                         'label' => 'Hàng Đợi Khám Bệnh',
                         'href' => route('doctor.queue.index'),
-                        'active' => request()->routeIs('doctor.queue.*') && !request()->filled('status'),
+                        'active' => request()->routeIs('doctor.queue.*'),
                         'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>',
                     ],
-                ],
-            ],
-            [
-                'title' => 'Bộ lọc nhanh ca khám',
-                'items' => [
                     [
-                        'label' => 'Bệnh Nhân Chờ Khám',
-                        'href' => route('doctor.queue.index', ['status' => 'checked_in']),
-                        'active' => request()->routeIs('doctor.queue.*') && request('status') === 'checked_in',
-                        'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>',
-                    ],
-                    [
-                        'label' => 'Đang Thăm Khám',
-                        'href' => route('doctor.queue.index', ['status' => 'in_progress']),
-                        'active' => request()->routeIs('doctor.queue.*') && request('status') === 'in_progress',
-                        'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/>',
-                    ],
-                    [
-                        'label' => 'Ca Đã Hoàn Thành',
-                        'href' => route('doctor.queue.index', ['status' => 'completed']),
-                        'active' => request()->routeIs('doctor.queue.*') && request('status') === 'completed',
-                        'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+                        'label' => 'Thông Báo Hệ Thống',
+                        'href' => route('notifications.index'),
+                        'active' => request()->routeIs('notifications.*'),
+                        'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>',
                     ],
                 ],
             ],
@@ -96,16 +79,16 @@
         $roleLabel = 'Lễ tân tiếp đón';
         $menuGroups = [
             [
-                'title' => 'Quầy tiếp đón',
+                'title' => 'Điều hành tiếp đón',
                 'items' => [
                     [
-                        'label' => 'Bàn Tiếp Đón Lễ Tân',
+                        'label' => 'Tổng Quan Tiếp Đón',
                         'href' => route('receptionist.dashboard'),
                         'active' => request()->routeIs('receptionist.dashboard'),
                         'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>',
                     ],
                     [
-                        'label' => 'Check-in & Điểm Danh QR',
+                        'label' => 'Quầy Tiếp Đón',
                         'href' => route('receptionist.checkin.index'),
                         'active' => request()->routeIs('receptionist.checkin.*') && request('tab') !== 'affected',
                         'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>',

@@ -36,6 +36,7 @@ class ProfileUpdateRequest extends FormRequest
                 'nullable',
                 'string',
                 'regex:/^[0-9]{10,11}$/',
+                Rule::unique(User::class, 'phone')->ignore($this->user()->id),
             ],
             'dob' => [
                 'nullable',
@@ -54,6 +55,7 @@ class ProfileUpdateRequest extends FormRequest
             'cccd.digits' => 'Số Căn cước công dân (CCCD) phải bao gồm đúng 12 chữ số.',
             'cccd.unique' => 'Số Căn cước công dân (CCCD) này đã được đăng ký bởi người dùng khác.',
             'phone.regex' => 'Số điện thoại không hợp lệ (phải gồm 10 đến 11 chữ số).',
+            'phone.unique' => 'Cảnh báo: Số điện thoại này đã được đăng ký bởi tài khoản khác. Vui lòng sử dụng số điện thoại khác.',
             'dob.date' => 'Ngày sinh không đúng định dạng ngày tháng.',
             'dob.before' => 'Ngày sinh phải là một ngày trong quá khứ.',
         ];

@@ -107,6 +107,86 @@ class ProfileAndCccdValidationTest extends TestCase
     }
 
     /**
+     * Validate: Số điện thoại phải là duy nhất; trùng SĐT người khác phải bị chặn và hiển thị cảnh báo.
+     */
+    public function test_phone_must_be_unique_and_warns_user_to_use_another_number(): void
+    {
+        $patient1 = User::where('email', 'patient1@smartclinic.vn')->firstOrFail();
+        $patient2 = User::where('email', 'patient2@smartclinic.vn')->firstOrFail();
+        $originalPhone = $patient2->phone;
+
+        $response = $this->actingAs($patient2)
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => 'Patient 2 Duplicate Phone',
+                'email' => 'patient2@smartclinic.vn',
+                'cccd' => '038090005678',
+                'phone' => $patient1->phone,
+                'dob' => '1998-08-20',
+            ]);
+
+        $response->assertRedirect('/profile');
+        $response->assertSessionHasErrors('phone');
+
+        $patient2->refresh();
+        $this->assertSame($originalPhone, $patient2->phone);
+        $this->assertNull($patient2->cccd);
+
+        $redirected = $this->actingAs($patient2)
+            ->followingRedirects()
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => 'Patient 2 Duplicate Phone',
+                'email' => 'patient2@smartclinic.vn',
+                'cccd' => '038090005678',
+                'phone' => $patient1->phone,
+                'dob' => '1998-08-20',
+            ]);
+
+        $redirected->assertOk();
+        $redirected->assertSee('Không thể cập nhật số điện thoại');
+        $redirected->assertSee('Cảnh báo: Số điện thoại này đã được đăng ký bởi tài khoản khác. Vui lòng sử dụng số điện thoại khác.');
+        $redirected->assertDontSee('Hồ sơ đã đạt chuẩn đặt lịch');
+        $redirected->assertDontSee('Chưa đủ điều kiện đặt lịch khám');
+
+        // Kể cả khi tài khoản đã đạt chuẩn đặt lịch trước đó, nếu sửa sang SĐT trùng của người khác cũng chỉ hiện 1 cảnh báo lỗi
+        $completeUserRedirected = $this->actingAs($patient1)
+            ->followingRedirects()
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => $patient1->name,
+                'email' => $patient1->email,
+                'cccd' => $patient1->cccd,
+                'phone' => $patient2->phone,
+                'dob' => $patient1->dob->format('Y-m-d'),
+            ]);
+
+        $completeUserRedirected->assertOk();
+        $completeUserRedirected->assertSee('Không thể cập nhật số điện thoại');
+        $completeUserRedirected->assertDontSee('Hồ sơ đã đạt chuẩn đặt lịch');
+    }
+
+    /**
+     * Người dùng giữ nguyên số điện thoại của chính mình khi cập nhật thông tin khác vẫn thành công.
+     */
+    public function test_user_can_keep_their_own_phone_when_updating_profile(): void
+    {
+        $patient1 = User::where('email', 'patient1@smartclinic.vn')->firstOrFail();
+
+        $response = $this->actingAs($patient1)->patch('/profile', [
+            'name' => 'Nguyễn Văn Bệnh Nhân 1 (Đã sửa tên)',
+            'email' => $patient1->email,
+            'cccd' => $patient1->cccd,
+            'phone' => $patient1->phone,
+            'dob' => $patient1->dob->format('Y-m-d'),
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect('/profile');
+        $this->assertSame('Nguyễn Văn Bệnh Nhân 1 (Đã sửa tên)', $patient1->fresh()->name);
+    }
+
+    /**
      * Validate: Ngày sinh phải là ngày trong quá khứ.
      */
     public function test_dob_must_be_in_the_past(): void

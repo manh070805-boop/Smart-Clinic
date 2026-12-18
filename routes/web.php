@@ -84,6 +84,7 @@ Route::middleware(['auth', 'role:doctor'])->prefix('doctor')->name('doctor.')->g
     Route::get('/queue', [ExaminationController::class, 'index'])->name('queue.index');
     Route::post('/appointments/{appointment}/start', [ExaminationController::class, 'startExam'])->name('appointments.start');
     Route::post('/appointments/{appointment}/complete', [ExaminationController::class, 'completeExam'])->name('appointments.complete');
+    Route::post('/appointments/{appointment}/transfer', [ExaminationController::class, 'transferSpecialty'])->name('appointments.transfer');
 });
 
 // Nhóm route Lễ tân (Receptionist Portal)

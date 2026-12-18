@@ -11,10 +11,10 @@
 **Smart Clinic** là nền tảng quản lý phòng khám và hỗ trợ đặt lịch khám bệnh trực tuyến được thiết kế theo hướng hiện đại, thân thiện và thông minh. Dự án tập trung giải quyết bài toán giảm thiểu thời gian chờ đợi của bệnh nhân, chuẩn hóa quy trình phân luồng người bệnh và hỗ trợ người dùng lựa chọn đúng chuyên khoa khám thông qua trợ lý AI trích xuất triệu chứng tự động.
 
 ### Mục tiêu cốt lõi:
-- **Tối ưu quy trình đặt lịch:** Bệnh nhân chủ động chọn cơ sở, chuyên khoa, bác sĩ và khung giờ khám còn trống.
-- **Hỗ trợ định hướng bằng AI (AI Symptom Extraction):** Phân tích mô tả triệu chứng ngôn ngữ tự nhiên của người bệnh để gợi ý chuyên khoa khám phù hợp dựa trên tập luật (Rule-based recommendation).
-- **Phân quyền và bảo mật chặt chẽ:** Quy định rõ quyền hạn và ranh giới dữ liệu cho 4 nhóm đối tượng: Bệnh nhân, Lễ tân, Bác sĩ và Quản trị viên.
-- **Kiểm soát tính toàn vẹn nghiệp vụ:** Chống đặt trùng khung giờ (race condition), kiểm soát hủy/đổi lịch hợp lệ, quản lý vắng mặt (no-show) tự động.
+- **Đăng ký & bốc số thứ tự thông minh (Hospital Queue Model):** Bệnh nhân chọn chuyên khoa, bác sĩ, ngày khám và nhận **Số thứ tự khám (`STT #1, #2, #3...`)** ngay lập tức dùng chung giữa đặt online trên web và đặt vãng lai tại quầy; khi Check-in vẫn giữ nguyên STT để người đăng ký/đến trước luôn được ưu tiên.
+- **Hỗ trợ định hướng bằng AI (AI Symptom Extraction):** Phân tích mô tả triệu chứng ngôn ngữ tự nhiên (Gemini API kết hợp bộ đối sánh từ khóa & từ đồng nghĩa hoạt động offline) để trích xuất từ 19 triệu chứng chuẩn và gợi ý chuyên khoa phù hợp.
+- **Phân quyền và bảo mật chặt chẽ:** Quy định rõ quyền hạn và ranh giới dữ liệu ở tầng Server cho 4 vai trò (Bệnh nhân, Lễ tân, Bác sĩ, Quản trị viên), che PII (CCCD), Security Headers và ghi nhận Audit Log đầy đủ.
+- **Quy trình khám liên hoàn & xử lý ngoại lệ thực tế:** Hỗ trợ Quét QR tiếp nhận nhanh, đặt lịch vãng lai (Walk-in), đồng hồ đo thời gian đang khám trực tiếp, phân tuyến chuyển chuyên khoa khi bệnh nhân chọn nhầm khoa, xử lý bác sĩ nghỉ đột xuất (`LH16`) và thông báo tự động In-app/Email.
 
 ---
 
@@ -50,30 +50,30 @@ Hệ thống thiết kế phân quyền nghiêm ngặt theo mô hình **RBAC (Ro
 
 ### Chi tiết quyền hạn:
 1. **Bệnh nhân (Patient):**
-   - Đăng ký, đăng nhập và quản lý hồ sơ cá nhân (bắt buộc hoàn thiện CCCD, Ngày sinh, Số điện thoại trước khi đặt lịch).
-   - Tra cứu chuyên khoa, thông tin bác sĩ và khung giờ còn trống.
+   - Đăng ký, đăng nhập và quản lý hồ sơ cá nhân (bắt buộc hoàn thiện CCCD 12 số duy nhất, Số điện thoại duy nhất, Ngày sinh trước khi đặt lịch).
+   - Tra cứu chuyên khoa, đội ngũ bác sĩ và lượt khám còn nhận trong ngày ngay từ trang chủ công khai.
    - Nhập triệu chứng ngôn ngữ tự nhiên -> Nhận gợi ý chuyên khoa từ AI (tùy chọn).
-   - Đặt lịch khám bệnh cho chính mình và nhận phiếu hẹn điện tử.
-   - Hủy lịch hoặc đổi lịch khám (yêu cầu trước giờ khám tối thiểu 2 giờ).
-   - Tra cứu lịch sử khám bệnh và phiếu hẹn đã đăng ký.
+   - Đăng ký lấy **Số thứ tự khám (`STT #N`)**, nhận phiếu hẹn điện tử kèm **mã QR** và thông báo In-app/Email.
+   - Hủy lịch hoặc đổi lịch khám (yêu cầu trước giờ khám tối thiểu 2 giờ; miễn mốc 2 giờ khi bác sĩ nghỉ đột xuất `LH16`).
+   - Tra cứu lịch sử khám bệnh, kết quả khám & lời dặn của bác sĩ.
 
 2. **Lễ tân (Receptionist):**
-   - Tra cứu danh sách bệnh nhân và lịch hẹn trong ngày theo khung giờ/phòng khám.
-   - Tiếp đón bệnh nhân: Kiểm tra thông tin CCCD/Mã hẹn và chuyển trạng thái sang `Checked-in`.
-   - Đánh dấu vắng mặt (`Cancelled - No Show`) khi bệnh nhân trễ hẹn quá 15 phút so với giờ bắt đầu.
-   - Theo dõi và hỗ trợ bệnh nhân trong các tình huống ngoại lệ (Bác sĩ nghỉ đột xuất).
+   - Tra cứu danh sách lịch hẹn theo ngày, tìm nhanh theo Mã phiếu / CCCD / SĐT / Họ tên.
+   - Tiếp đón bệnh nhân bằng thao tác thủ công hoặc **quét mã QR (Camera / Ảnh / Máy quét USB)** -> chuyển `Checked-in` và **giữ nguyên STT đã bốc** (hoặc cấp mới nếu chưa có).
+   - **Đặt lịch vãng lai tại quầy (Walk-in)** cho khách đến trực tiếp theo CCCD, bốc số chung dãy STT với đặt online.
+   - Đánh dấu vắng mặt (`Cancelled - No Show`) khi bệnh nhân trễ hẹn quá 15 phút và theo dõi hỗ trợ các ca bác sĩ nghỉ đột xuất (`LH16`).
 
 3. **Bác sĩ (Doctor):**
-   - Xem danh sách hàng đợi bệnh nhân được phân công trong ca làm việc.
-   - Xem chi tiết triệu chứng bệnh nhân đã khai báo sau khi đã tiếp nhận.
-   - Cập nhật tiến trình khám bệnh: `Checked-in` ➔ `In Progress` ➔ `Completed`.
-   - Lưu trữ kết quả và chỉ định chuyên môn cho lượt khám.
+   - Xem không gian tổng quát hiển thị **ca đang khám kèm đồng hồ đo thời gian thực tế (`exam_started_at`)**, hàng đợi sắp khám theo đúng thứ tự **STT tăng dần**, và thao tác ngay tại chỗ.
+   - Xem chi tiết triệu chứng bệnh nhân, kết quả trích xuất AI và **hồ sơ bệnh sử các lần khám trước**.
+   - Cập nhật tiến trình khám bệnh: `Checked-in` ➔ `In Progress` ➔ `Completed` (kèm kết quả khám & lời dặn).
+   - **Phân tuyến chuyển chuyên khoa linh hoạt** nếu phát hiện bệnh nhân chọn nhầm chuyên khoa (kèm lý do chuyển khoa, cấp STT tại khoa đích, ghi Audit Log và gửi thông báo).
 
 4. **Quản trị viên (Admin):**
-   - Quản trị tài khoản người dùng, phân vai trò.
-   - Quản lý danh mục cơ sở y tế (Clinics), chuyên khoa (Specialties), phòng khám, danh mục triệu chứng (Symptoms).
-   - Quản lý lịch làm việc của bác sĩ: Cấu hình ca trực, khung giờ khám (Slots), ngày nghỉ/ca nghỉ đột xuất.
-   - Xem báo cáo thống kê lượt khám và nhật ký kiểm toán hệ thống (`audit_logs`).
+   - Quản trị tài khoản người dùng, phân vai trò, khóa/mở khóa và đặt lại mật khẩu.
+   - Quản lý danh mục cơ sở y tế (Clinics), chuyên khoa (Specialties), bác sĩ (Doctors), triệu chứng chuẩn (Symptoms).
+   - Quản lý lịch làm việc của bác sĩ và đánh dấu ca nghỉ đột xuất (`is_day_off`, `LH16`).
+   - Xem Dashboard thống kê kèm biểu đồ trực quan, xuất báo cáo CSV và tra cứu nhật ký kiểm toán hệ thống (`audit_logs`).
 
 ---
 
@@ -183,17 +183,24 @@ Smart-Clinic/
 
 ---
 
-## 7. Dữ liệu danh mục mô phỏng (Demo Master Data)
+## 7. Dữ liệu danh mục mô phỏng & Tài khoản Demo (Demo Master Data)
 
-Hệ thống được thiết kế với bộ dữ liệu danh mục ban đầu phục vụ kiểm thử và demo:
+Hệ thống đi kèm bộ Seeder đầy đủ (`php artisan migrate:fresh --seed`) phục vụ kiểm thử và bảo vệ đồ án:
 - **1 Cơ sở khám:** Smart Clinic Vinh (Thành phố Vinh, Nghệ An).
-- **4 Chuyên khoa chính:**
-  1. *Nội tổng quát*
-  2. *Tai Mũi Họng*
-  3. *Da liễu*
-  4. *Cơ xương khớp*
-- **5 Bác sĩ phụ trách:** Phân bổ đều cho các chuyên khoa.
-- **15 Triệu chứng chuẩn:** Dùng làm ground-truth để kiểm thử độ chính xác của AI trích xuất và ánh xạ chuyên khoa.
+- **4 Chuyên khoa chính:** *Nội tổng quát*, *Tai Mũi Họng*, *Da liễu*, *Cơ xương khớp*.
+- **5 Bác sĩ phụ trách:** Phân bổ cho 4 chuyên khoa cùng 420 khung lịch khám trong 7 ngày.
+- **19 Triệu chứng chuẩn:** Dùng cho AI trích xuất triệu chứng & gợi ý chuyên khoa.
+
+### Tài khoản mẫu (Mật khẩu mặc định: `password`)
+| Vai trò | Email | Ghi chú |
+|---|---|---|
+| **Quản trị viên (Admin)** | `admin@smartclinic.vn` | Quản lý danh mục, lịch trực, người dùng, Audit Log & CSV |
+| **Lễ tân (Receptionist)** | `receptionist@smartclinic.vn` | Tiếp nhận Check-in/QR, đặt vãng lai Walk-in, No-show |
+| **Bác sĩ (Doctor)** | `bs.nguyenvana@smartclinic.vn` | Chuyên khoa Nội tổng quát (cùng `bs.tranthib`, `bs.levanc`, `bs.phamthid`, `bs.hoangvane`) |
+| **Bệnh nhân đủ hồ sơ** | `patient1@smartclinic.vn` | Đã có CCCD, SĐT, Ngày sinh — đặt lịch & lấy STT ngay |
+| **Bệnh nhân thiếu CCCD** | `patient2@smartclinic.vn` | Dùng kiểm chứng chặn đặt lịch khi thiếu CCCD (`LH17`) |
+
+> 🎬 **Kịch bản Demo bảo vệ đồ án (End-to-End):** Xem chi tiết từng bước trình bày tại **[docs/demo-script.md](docs/demo-script.md)**.
 
 ---
 
@@ -233,16 +240,26 @@ Hệ thống được thiết kế với bộ dữ liệu danh mục ban đầu 
    DB_PASSWORD=
    ```
 
-4. **Chạy Migration để tạo cấu trúc cơ sở dữ liệu:**
+4. **Chạy Migration & Seeder để khởi tạo cơ sở dữ liệu mẫu:**
    ```bash
-   php artisan migrate
+   php artisan migrate:fresh --seed
    ```
 
-5. **Biên dịch Assets và Khởi chạy máy chủ phát triển:**
-   - Chạy đồng thời Vite và Laravel Server:
+5. **Biên dịch Assets và Khởi chạy máy chủ:**
+   - Môi trường phát triển (hot reload):
      ```bash
      npm run dev
      php artisan serve
+     ```
+   - Hoặc build bản production và chạy server:
+     ```bash
+     npm run build
+     php artisan serve
+     ```
+   - Chạy kiểm thử tự động & kiểm tra chuẩn code:
+     ```bash
+     php artisan test
+     ./vendor/bin/pint --test
      ```
    - Truy cập hệ thống tại: `http://127.0.0.1:8000`
 
@@ -250,21 +267,18 @@ Hệ thống được thiết kế với bộ dữ liệu danh mục ban đầu 
 
 ## 9. Lộ trình phát triển (Milestones & Roadmap)
 
-> 📌 Xem bảng phân rã nhiệm vụ chi tiết theo mã công việc (`T1.1` ➔ `T5.3`) tại **[TASKS.md](TASKS.md)**.
+> 📌 Xem bảng phân rã nhiệm vụ chi tiết theo mã công việc (`T1.1` ➔ `T5.3`, `Task 13` ➔ `Task 16`, `SC24`) tại **[TASKS.md](TASKS.md)**.
 
 - [x] **Giai đoạn 1 (Thiết kế & Kiến trúc):**
-  - Hoàn thiện tài liệu nghiệp vụ (Use cases, Quy tắc lịch hẹn, Phân quyền, Từ điển dữ liệu).
-  - Hoàn thiện bản thiết kế tổng thể ERD 24 bảng.
-  - Khởi tạo khung dự án Laravel, Breeze Auth và Tailwind CSS.
-  - Xây dựng 8 Migration và Eloquent Models cốt lõi.
-- [ ] **Giai đoạn 2 (Xây dựng chức năng cốt lõi):**
-  - Seed dữ liệu danh mục mô phỏng (Clinics, Specialties, Doctors, Symptoms).
-  - Giao diện và API Đặt lịch khám (Booking Flow) với kiểm tra ràng buộc chống race condition.
-  - Tích hợp dịch vụ AI trích xuất triệu chứng và gợi ý chuyên khoa.
-- [ ] **Giai đoạn 3 (Phân hệ Nghiệp vụ chuyên môn):**
-  - Giao diện Tiếp đón & Check-in dành cho Lễ tân.
-  - Giao diện Quản lý hàng đợi & Khám bệnh dành cho Bác sĩ.
-  - Bảng điều khiển quản trị (Admin Dashboard) cấu hình ca trực và khung giờ khám.
-- [ ] **Giai đoạn 4 (Kiểm thử & Tối ưu hóa):**
-  - Viết Feature Test cho các kịch bản hủy/đổi lịch và bảo vệ phân quyền (Authorization Tests).
-  - Tối ưu hóa truy vấn cơ sở dữ liệu và hoàn thiện tài liệu nghiệm thu đồ án.
+  - Hoàn thiện tài liệu nghiệp vụ (Use cases, Quy tắc lịch hẹn, Phân quyền, Từ điển dữ liệu) và ERD 24 bảng.
+  - Khởi tạo khung dự án Laravel, Breeze Auth, Tailwind CSS, Migration, Models và Seeders chuẩn `SC06`.
+- [x] **Giai đoạn 2 (Chức năng Bệnh nhân & AI):**
+  - Hồ sơ cá nhân bắt buộc CCCD/SĐT duy nhất (`LH17`), dịch vụ AI trích xuất triệu chứng & gợi ý chuyên khoa.
+  - Luồng đăng ký lấy số thứ tự khám an toàn với Transaction + `lockForUpdate()`, phiếu hẹn QR, hủy/đổi lịch mốc 2 giờ.
+- [x] **Giai đoạn 3 (Phân hệ Lễ tân, Bác sĩ & Quản trị viên):**
+  - Quầy Tiếp Đón Lễ tân: Check-in thủ công & quét mã QR, đặt vãng lai Walk-in chung dãy STT, đánh dấu No-show sau 15 phút, theo dõi ca nghỉ đột xuất.
+  - Không gian Bác sĩ: Dashboard thao tác trực tiếp, đồng hồ thời gian đang khám, hàng đợi theo STT, hồ sơ bệnh sử và phân tuyến chuyển chuyên khoa linh hoạt.
+  - Bảng điều khiển Quản trị viên: Danh mục y tế, lịch trực & nghỉ đột xuất (`LH16`), quản lý người dùng, biểu đồ thống kê, xuất CSV và Audit Log che PII.
+- [x] **Giai đoạn 4 (Mở rộng, Kiểm thử & Nghiệm thu):**
+  - Hệ thống thông báo tự động In-app & Email, trang chủ công khai tra cứu lịch trống, gia cố bảo mật Production (`SecurityHeaders`, `throttle`, PII masking).
+  - Bộ kiểm thử tự động 143+ tests PASS 100%, chuẩn hóa PSR-12 bằng Laravel Pint và kịch bản Demo bảo vệ đồ án ([docs/demo-script.md](docs/demo-script.md)).

@@ -60,6 +60,173 @@ class AppointmentBookingService
     }
 
     /**
+     * Tổng hợp thông tin bốc số theo ngày cho 1 bác sĩ (Cách A — không bắt chọn từng khung giờ 30 phút).
+     *
+     * @return array<string, mixed>
+     */
+    public function getQueueSummaryForDoctorAndDate(int $doctorId, string $workDate): array
+    {
+        $schedules = $this->getSchedulesForDoctorAndDate($doctorId, $workDate);
+        $bookableSchedules = $schedules->filter(fn (array $s) => (bool) ($s['is_bookable'] ?? false))->values();
+        $firstBookable = $bookableSchedules->first();
+        $remainingSlots = (int) $bookableSchedules->sum('remaining_slots');
+
+        $maxQueue = Appointment::whereDate('appointment_date', $workDate)
+            ->where('doctor_id', $doctorId)
+            ->max('queue_number');
+
+        $unavailableReason = null;
+        if ($schedules->isEmpty()) {
+            $unavailableReason = 'Bác sĩ chưa mở lịch khám trong ngày này.';
+        } elseif (! $firstBookable) {
+            $allDayOff = $schedules->every(fn (array $s) => (bool) ($s['is_day_off'] ?? false) || ($s['status'] ?? null) === Schedule::STATUS_CANCELLED);
+            $unavailableReason = $allDayOff
+                ? 'Bác sĩ nghỉ khám trong ngày này.'
+                : 'Ngày này đã hết lượt tiếp nhận hoặc đã qua giờ làm việc.';
+        }
+
+        return [
+            'doctor_id' => $doctorId,
+            'work_date' => $workDate,
+            'total_schedules' => $schedules->count(),
+            'remaining_slots' => $remainingSlots,
+            'next_queue_number' => ((int) $maxQueue) + 1,
+            'recommended_schedule_id' => $firstBookable['schedule_id'] ?? null,
+            'is_bookable' => $firstBookable !== null && $remainingSlots > 0,
+            'unavailable_reason' => $unavailableReason,
+        ];
+    }
+
+    /**
+     * Đặt lịch khám / lấy số thứ tự theo Bác sĩ & Ngày (Cách A — tự động gán suất trống trong ngày, cấp STT ngay lập tức).
+     *
+     * @param  array<string, mixed>|null  $aiExtractedData
+     * @return array{appointment: Appointment, is_duplicate_request: bool}
+     *
+     * @throws ValidationException
+     */
+    public function bookByDoctorAndDate(
+        User $patient,
+        int $doctorId,
+        string $workDate,
+        ?string $symptomDescription = null,
+        ?array $aiExtractedData = null
+    ): array {
+        if (! $patient->hasCompleteBookingProfile()) {
+            throw ValidationException::withMessages([
+                'profile' => 'Hồ sơ của bạn chưa đủ thông tin bắt buộc (CCCD, Số điện thoại, Ngày sinh) theo quy định SC03.',
+            ]);
+        }
+
+        $result = DB::transaction(function () use ($patient, $doctorId, $workDate, $symptomDescription, $aiExtractedData) {
+            // Chống đăng ký trùng cùng bác sĩ trong cùng ngày (Idempotency)
+            /** @var Appointment|null $existingSameDoctorDate */
+            $existingSameDoctorDate = Appointment::where('patient_id', $patient->id)
+                ->where('doctor_id', $doctorId)
+                ->whereDate('appointment_date', $workDate)
+                ->active()
+                ->first();
+
+            if ($existingSameDoctorDate) {
+                return [
+                    'appointment' => $existingSameDoctorDate->load(['doctor.user', 'doctor.specialty', 'doctor.clinic', 'patient', 'schedule']),
+                    'is_duplicate_request' => true,
+                ];
+            }
+
+            // Tìm suất khám còn trống đầu tiên trong ngày của bác sĩ (bỏ qua ngày nghỉ / đã qua giờ)
+            $candidateSchedules = Schedule::with(['doctor.specialty', 'clinic'])
+                ->where('doctor_id', $doctorId)
+                ->whereDate('work_date', $workDate)
+                ->where('is_day_off', false)
+                ->where('status', Schedule::STATUS_AVAILABLE)
+                ->orderBy('start_time')
+                ->lockForUpdate()
+                ->get();
+
+            /** @var Schedule|null $selectedSchedule */
+            $selectedSchedule = null;
+            $selectedActiveCount = 0;
+
+            foreach ($candidateSchedules as $candidate) {
+                $startDateTime = Carbon::parse($candidate->work_date->format('Y-m-d').' '.$candidate->start_time);
+                if (! $startDateTime->isFuture()) {
+                    continue;
+                }
+
+                $activeCount = Appointment::where('schedule_id', $candidate->schedule_id)
+                    ->active()
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($activeCount < $candidate->max_patients) {
+                    $selectedSchedule = $candidate;
+                    $selectedActiveCount = $activeCount;
+                    break;
+                }
+            }
+
+            if (! $selectedSchedule) {
+                throw ValidationException::withMessages([
+                    'work_date' => 'Bác sĩ không còn lượt tiếp nhận khả dụng trong ngày đã chọn. Vui lòng chọn ngày hoặc bác sĩ khác.',
+                ]);
+            }
+
+            $dateString = $selectedSchedule->work_date->format('Y-m-d');
+            $appointmentCode = $this->generateUniqueAppointmentCode($selectedSchedule->work_date);
+            $queueNumber = Appointment::nextQueueNumberForDoctorDate((int) $selectedSchedule->doctor_id, $dateString);
+
+            $appointment = Appointment::create([
+                'appointment_code' => $appointmentCode,
+                'patient_id' => $patient->id,
+                'doctor_id' => $selectedSchedule->doctor_id,
+                'schedule_id' => $selectedSchedule->schedule_id,
+                'appointment_date' => $dateString,
+                'start_time' => $selectedSchedule->start_time,
+                'queue_number' => $queueNumber,
+                'status' => Appointment::STATUS_PENDING,
+                'symptom_description' => $symptomDescription ? trim($symptomDescription) : null,
+                'ai_extracted_data' => $aiExtractedData ? json_encode($aiExtractedData, JSON_UNESCAPED_UNICODE) : null,
+            ]);
+
+            if (($selectedActiveCount + 1) >= $selectedSchedule->max_patients) {
+                $selectedSchedule->update(['status' => Schedule::STATUS_FULL]);
+            }
+
+            AuditLogService::record(
+                action: 'appointment.booked',
+                targetType: 'Appointment',
+                targetId: $appointment->appointment_id,
+                newValues: [
+                    'appointment_code' => $appointment->appointment_code,
+                    'doctor_id' => $appointment->doctor_id,
+                    'schedule_id' => $appointment->schedule_id,
+                    'appointment_date' => $dateString,
+                    'start_time' => $selectedSchedule->start_time,
+                    'queue_number' => $queueNumber,
+                    'status' => Appointment::STATUS_PENDING,
+                ],
+                note: "Bệnh nhân đăng ký lấy số thứ tự #{$queueNumber} ({$appointment->appointment_code}).",
+                actor: $patient
+            );
+
+            return [
+                'appointment' => $appointment->load(['doctor.user', 'doctor.specialty', 'doctor.clinic', 'patient', 'schedule']),
+                'is_duplicate_request' => false,
+            ];
+        });
+
+        if (! $result['is_duplicate_request']) {
+            NotificationDispatcher::send(
+                $result['appointment']->patient,
+                new AppointmentBookedNotification($result['appointment'])
+            );
+        }
+
+        return $result;
+    }
+
+    /**
      * Đặt lịch khám an toàn với DB Transaction & Lock For Update (SC03, LH01–LH06, LH15, LH17).
      *
      * @param  array<string, mixed>|null  $aiExtractedData
@@ -148,16 +315,19 @@ class AppointmentBookingService
                 ]);
             }
 
-            // Tạo mã phiếu hẹn duy nhất (VD: SC-20261113-A1B2)
+            // Tạo mã phiếu hẹn duy nhất (VD: SC-20261113-A1B2) và bốc số thứ tự khám kế tiếp
+            $dateString = $schedule->work_date->format('Y-m-d');
             $appointmentCode = $this->generateUniqueAppointmentCode($schedule->work_date);
+            $queueNumber = Appointment::nextQueueNumberForDoctorDate((int) $schedule->doctor_id, $dateString);
 
             $appointment = Appointment::create([
                 'appointment_code' => $appointmentCode,
                 'patient_id' => $patient->id,
                 'doctor_id' => $schedule->doctor_id,
                 'schedule_id' => $schedule->schedule_id,
-                'appointment_date' => $schedule->work_date->format('Y-m-d'),
+                'appointment_date' => $dateString,
                 'start_time' => $schedule->start_time,
+                'queue_number' => $queueNumber,
                 'status' => Appointment::STATUS_PENDING,
                 'symptom_description' => $symptomDescription ? trim($symptomDescription) : null,
                 'ai_extracted_data' => $aiExtractedData ? json_encode($aiExtractedData, JSON_UNESCAPED_UNICODE) : null,
