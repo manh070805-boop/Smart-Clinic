@@ -185,15 +185,16 @@ class AppointmentRulesTest extends TestCase
         $this->assertEquals('Đổi kế hoạch', $apptExact2h->fresh()->cancel_reason);
         $this->assertEquals(Schedule::STATUS_AVAILABLE, $slotExact2h->fresh()->status);
 
-        // LH08: Dưới 2 giờ (08:01 hủy lịch 10:00) -> Từ chối
+        // Theo mô hình bốc số STT: phiếu vẫn Pending nên dù < 2 giờ vẫn được phép hủy và giải phóng lượt
         Carbon::setTestNow(Carbon::parse('2026-12-15 08:01:00', 'Asia/Ho_Chi_Minh'));
         $slotUnder2h = $this->createSchedule($doctor, $workDate, '10:00:00', '10:30:00', Schedule::STATUS_FULL);
         $apptUnder2h = $this->createAppointment($patient, $doctor, $slotUnder2h, Appointment::STATUS_PENDING, 'SC-LH08-0001');
 
         $this->actingAs($patient)
             ->post(route('patient.appointments.cancel', $apptUnder2h), ['cancel_reason' => 'Hủy gấp'])
-            ->assertSessionHasErrors('appointment');
-        $this->assertEquals(Appointment::STATUS_PENDING, $apptUnder2h->fresh()->status);
+            ->assertRedirect(route('patient.appointments.index'));
+        $this->assertEquals(Appointment::STATUS_CANCELLED, $apptUnder2h->fresh()->status);
+        $this->assertEquals(Schedule::STATUS_AVAILABLE, $slotUnder2h->fresh()->status);
 
         // LH09: Đã tiếp nhận (Checked-in) dù còn > 2 giờ -> Từ chối
         Carbon::setTestNow(Carbon::parse('2026-12-15 06:00:00', 'Asia/Ho_Chi_Minh'));
@@ -368,14 +369,14 @@ class AppointmentRulesTest extends TestCase
 
         $this->assertEquals(Appointment::STATUS_COMPLETED, $completedAppt->fresh()->status);
 
-        // 3. No-show trước 15 phút (08:14) -> Từ chối; đúng 15 phút (08:15) -> Cho phép
-        Carbon::setTestNow(Carbon::parse('2026-12-20 08:14:00', 'Asia/Ho_Chi_Minh'));
+        // 3. No-show: Chặn khi chưa tới ngày khám (19/12 cho lịch 20/12); cho phép ngay trong ngày khám (20/12) không phụ thuộc 15 phút
+        Carbon::setTestNow(Carbon::parse('2026-12-19 17:00:00', 'Asia/Ho_Chi_Minh'));
         $this->actingAs($receptionist)
             ->post(route('receptionist.appointments.no-show', $pendingAppt))
             ->assertSessionHasErrors('appointment');
         $this->assertEquals(Appointment::STATUS_PENDING, $pendingAppt->fresh()->status);
 
-        Carbon::setTestNow(Carbon::parse('2026-12-20 08:15:00', 'Asia/Ho_Chi_Minh'));
+        Carbon::setTestNow(Carbon::parse('2026-12-20 08:05:00', 'Asia/Ho_Chi_Minh'));
         $this->actingAs($receptionist)
             ->post(route('receptionist.appointments.no-show', $pendingAppt))
             ->assertRedirect();

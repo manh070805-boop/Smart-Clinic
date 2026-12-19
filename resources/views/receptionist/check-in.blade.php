@@ -893,7 +893,7 @@
                                                     @if ($isNoShowEligible)
                                                         <form method="POST"
                                                             action="{{ route('receptionist.appointments.no-show', $appointment) }}"
-                                                            onsubmit="return confirm('Bệnh nhân đã trễ quá 15 phút. Xác nhận đánh dấu Vắng mặt (No-show) cho mã phiếu {{ $appointment->appointment_code }}?');">
+                                                            onsubmit="return confirm('Xác nhận đánh dấu Vắng mặt (No-show) cho mã phiếu {{ $appointment->appointment_code }}?');">
                                                             @csrf
                                                             <button type="submit"
                                                                 class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg shadow-sm transition">
@@ -902,9 +902,9 @@
                                                         </form>
                                                     @else
                                                         <span
-                                                            title="Chỉ được đánh dấu vắng mặt khi quá giờ hẹn 15 phút (từ {{ $noShowUnlockTime }})"
+                                                            title="Chỉ được đánh dấu vắng mặt kể từ ngày khám ({{ $appointment->appointment_date?->format('d/m/Y') }})"
                                                             class="px-2.5 py-1.5 bg-gray-100 text-gray-400 text-xs font-semibold rounded-lg border border-gray-200 cursor-not-allowed">
-                                                            Vắng mặt (sau {{ $noShowUnlockTime }})
+                                                            Chưa tới ngày khám
                                                         </span>
                                                     @endif
                                                 </div>

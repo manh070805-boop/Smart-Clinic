@@ -194,15 +194,15 @@ class ReceptionistCheckInAndNoShowTest extends TestCase
         $this->assertEquals(Schedule::STATUS_AVAILABLE, $schedule->status);
     }
 
-    public function test_receptionist_cannot_mark_no_show_before_15_minutes_past_start_time(): void
+    public function test_receptionist_cannot_mark_no_show_before_appointment_date_and_can_mark_on_appointment_date(): void
     {
         $receptionist = User::where('email', 'receptionist@smartclinic.vn')->firstOrFail();
         $patient = User::where('email', 'patient1@smartclinic.vn')->firstOrFail();
         $doctor = Doctor::firstOrFail();
         $workDate = '2026-11-18';
 
-        // Khung giờ khám 08:00, thời điểm hiện tại mới là 08:14 (chưa đủ 15 phút)
-        Carbon::setTestNow(Carbon::parse('2026-11-18 08:14:00'));
+        // Ngày hiện tại là 17/11 (chưa tới ngày khám 18/11) -> Chặn đánh dấu No-show
+        Carbon::setTestNow(Carbon::parse('2026-11-17 15:00:00'));
 
         $schedule = $this->createSchedule($doctor, $workDate, '08:00:00', '08:30:00', Schedule::STATUS_FULL);
         $appointment = $this->createAppointment($patient, $doctor, $schedule, Appointment::STATUS_PENDING, 'SC-EARLY-0001');
@@ -216,6 +216,16 @@ class ReceptionistCheckInAndNoShowTest extends TestCase
         $this->assertEquals(Appointment::STATUS_PENDING, $appointment->status);
         $this->assertNull($appointment->cancel_reason);
         $this->assertEquals(Schedule::STATUS_FULL, $schedule->status);
+
+        // Sang ngày khám 18/11 -> Lễ tân được phép đánh dấu No-show ngay không cần chờ 15 phút
+        Carbon::setTestNow(Carbon::parse('2026-11-18 08:05:00'));
+
+        $this->actingAs($receptionist)->post(route('receptionist.appointments.no-show', $appointment))
+            ->assertSessionHasNoErrors();
+
+        $this->assertEquals(Appointment::STATUS_CANCELLED, $appointment->fresh()->status);
+        $this->assertEquals('Vắng mặt (No-show)', $appointment->fresh()->cancel_reason);
+        $this->assertEquals(Schedule::STATUS_AVAILABLE, $schedule->fresh()->status);
     }
 
     public function test_receptionist_can_view_affected_by_leave_appointments_list(): void

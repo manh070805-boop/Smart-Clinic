@@ -190,42 +190,26 @@ class Appointment extends Model
     }
 
     /**
-     * Kiểm tra điều kiện Hủy hoặc Đổi lịch (SC03, LH07, LH08, LH16):
-     * - Trạng thái phải là Pending (chưa check-in, chưa khám, chưa hủy).
-     * - Ngoại lệ LH16: nếu lịch bị ảnh hưởng do bác sĩ nghỉ đột xuất -> miễn mốc 2 giờ để bệnh nhân chủ động đổi/hủy ngay.
-     * - Lịch bình thường: thời điểm hiện tại phải cách giờ khám ít nhất 2 giờ (>= 120 phút).
+     * Kiểm tra điều kiện Hủy hoặc Đổi lịch theo mô hình bốc số STT:
+     * - Cho phép hủy/đổi bất cứ lúc nào khi phiếu vẫn ở trạng thái Pending (chưa Check-in tại quầy).
+     * - Đã Check-in / Đang khám / Hoàn thành / Đã hủy thì khóa hủy/đổi (PQ04, LH09).
      */
     public function canBeCancelledOrRescheduled(): bool
     {
-        if ($this->status !== self::STATUS_PENDING) {
-            return false;
-        }
-
-        if ($this->is_affected_by_leave) {
-            return true;
-        }
-
-        $now = Carbon::now();
-        $startDateTime = $this->start_date_time;
-
-        // Cho phép nếu còn ít nhất 2 giờ (120 phút)
-        return $now->diffInMinutes($startDateTime, false) >= 120;
+        return $this->status === self::STATUS_PENDING;
     }
 
     /**
-     * Kiểm tra điều kiện đánh dấu Vắng mặt (No-Show theo SC04):
-     * - Trạng thái là Pending.
-     * - Thời điểm hiện tại đã quá giờ bắt đầu từ 15 phút trở lên.
+     * Kiểm tra điều kiện đánh dấu Vắng mặt (No-show) theo mô hình bốc số STT:
+     * - Trạng thái là Pending (chưa Check-in).
+     * - Đã đến hoặc qua ngày khám (appointment_date <= hôm nay), không phụ thuộc mốc giờ 15 phút.
      */
     public function isNoShowEligible(): bool
     {
-        if ($this->status !== self::STATUS_PENDING) {
+        if ($this->status !== self::STATUS_PENDING || ! $this->appointment_date) {
             return false;
         }
 
-        $now = Carbon::now();
-        $startDateTime = $this->start_date_time;
-
-        return $now->diffInMinutes($startDateTime, false) <= -15;
+        return $this->appointment_date->copy()->startOfDay()->lte(Carbon::today());
     }
 }
