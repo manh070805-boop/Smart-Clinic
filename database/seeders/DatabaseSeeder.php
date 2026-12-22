@@ -16,8 +16,7 @@ class DatabaseSeeder extends Seeder
             ClinicSeeder::class,
             SpecialtySeeder::class,
             SymptomSeeder::class,
-            UserAndDoctorSeeder::class,
-            ScheduleSeeder::class,
+            AdminSeeder::class,
         ]);
     }
 }
